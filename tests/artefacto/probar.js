@@ -1876,12 +1876,25 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     r.segunda = [calls.length - n1, calls.at(-1)[2] === ult[2]];
     try { await subirArchivoDrive("grande.pdf", new Blob([new Uint8Array(ARCHIVO_DRIVE_MAX + 1)]), "application/pdf"); r.grande = "sin error"; } catch (e) { r.grande = [e.code, /KB/.test(textoErrArchivoDrive(e))]; }
     S.csv = { archivo: "tabla.csv", filas: [["a", "b"], ["1", "2"]] }; S.informe = null;
-    await exportarADrive("csv"); const c = calls.at(-1);
-    r.csv = [/^tabla_\d{4}-\d{2}-\d{2}_\d{4}\.csv$/.test(c[1]), c[3], atob(c[5]).includes("a;b")];
+    const env = (x) => document.querySelector("main").insertAdjacentHTML("beforeend", x);
+    env(botonesExportar(true)); document.querySelector("#dg-formato").value = "csv"; document.querySelector('[data-accion="drive-guardar"]').click(); await w();
+    const nom = document.querySelector("#dg-nombre"); r.modal = [!!document.querySelector("#dg-modal"), nom?.value.startsWith("tabla_"), /Contabilidad Completa - Informes ›/.test(document.querySelector("#dg-modal").textContent)];
+    const antes = calls.length; document.querySelector("#dg-modal [data-cancelar]").click(); await w(); r.cancelar = [!document.querySelector("#dg-modal"), calls.length === antes];
+    document.querySelector('[data-accion="drive-guardar"]').click(); await w();
+    document.querySelector("#dg-nombre").value = "Mi informe: de/prueba"; document.querySelector("#dg-nombre").dispatchEvent(new Event("input"));
+    r.final = document.querySelector("#dg-final").textContent;
+    document.querySelector("#dg-modal form").dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); await w(500); const c = calls.at(-1);
+    r.csv = [c[1], c[3], atob(c[5]).includes("a;b")];
     await guardarCfgDrive({ auto: true });
-    await guardarArchivo("rep.pdf", new Blob(["x"])); await w(500);
-    r.auto = /^rep_\d{4}/.test(calls.at(-1)[1]);
-    await guardarCfgDrive({ auto: false }); const n2 = calls.length; await guardarArchivo("rep2.pdf", new Blob(["x"])); await w(300); r.sinAuto = calls.length === n2;
+    await guardarArchivo("rep.pdf", new Blob(["x"])); await w(); r.autoModal = !!document.querySelector("#dg-modal");
+    document.querySelector("#dg-modal form").dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); await w(500);
+    r.auto = calls.at(-1)[1];
+    await guardarCfgDrive({ auto: false }); const n2 = calls.length; await guardarArchivo("rep2.pdf", new Blob(["x"])); await w(300); r.sinAuto = calls.length === n2 && !document.querySelector("#dg-modal");
+    S.mcp = { callTool: async () => { throw { code: "not_granted" }; } };
+    const p3 = exportarADrive("csv"); await w(); document.querySelector("#dg-modal form").dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); await p3; await w(300);
+    r.error = [S.driveEstado?.error, /No diste permiso/.test(S.driveEstado?.texto || ""), /No diste permiso/.test(panelDriveInformes())];
+    S.mcp = { callTool: async () => { throw new Error("boom"); } }; const p4 = exportarADrive("csv"); await w(); document.querySelector("#dg-modal form").dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); await p4; await w(300);
+    r.errorDetalle = /boom/.test(S.driveEstado?.texto || "");
     r.boton = [botonesExportar(true).includes("Guardar en Drive"), botonesExportar(true).includes('value="csv"'), botonesExportar(false).includes('value="csv"')];
     S.mcp = null; r.sinMcp = !botonesExportar(true).includes("Guardar en Drive");
     S.mcp = sm || { callTool: async () => ({}) }; r.panel = /Informes y archivos en Google Drive/.test(panelDriveInformes()) && /Último archivo/.test(panelDriveInformes());
@@ -1892,8 +1905,10 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("subir un archivo a Drive crea la carpeta de informes, la de la empresa y la del año, y deja el archivo con fecha y hora en el nombre", dr.primera, [7, 3, true, "application/pdf", true, true, true, true]);
   igual("la segunda subida reutiliza las carpetas recordadas", dr.segunda, [1, true]);
   igual("un archivo más grande que el límite del conector se rechaza con un mensaje claro", dr.grande, ["demasiado_grande", true]);
-  igual("guardar el CSV de la pantalla en Drive sube el texto con separador «;»", dr.csv, [true, "text/csv", true]);
-  igual("con la copia automática activada cada descarga también va a Drive, y desactivada no", [dr.auto, dr.sinAuto], [true, true]);
+  igual("el botón «Guardar en Drive» pregunta el nombre antes de guardar, con la carpeta a la vista, y cancelar no sube nada", [dr.modal, dr.cancelar], [[true, true, true], [true, true]]);
+  igual("el nombre elegido se limpia, lleva la extensión y es el que se sube (CSV con separador «;»)", [dr.final, dr.csv], ["Mi informe- de-prueba.csv", ["Mi informe- de-prueba.csv", "text/csv", true]]);
+  igual("si Drive falla, el motivo queda a la vista en el panel y no solo en el aviso", [dr.error, dr.errorDetalle], [[true, true, true], true]);
+  igual("con la copia automática activada cada descarga pregunta el nombre y va a Drive, y desactivada no", [dr.autoModal, dr.auto, dr.sinAuto], [true, "rep.pdf", true]);
   igual("el botón «Guardar en Drive» aparece solo con Drive disponible y ofrece CSV según el informe", [dr.boton, dr.sinMcp], [[true, true, false], true]);
   ok("el panel de Drive resume el último archivo guardado", dr.panel, JSON.stringify(dr));
 
