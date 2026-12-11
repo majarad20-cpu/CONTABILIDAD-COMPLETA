@@ -424,7 +424,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.13.0";
+const VERSION = "2.14.0";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -1047,11 +1047,12 @@ async function guardarAsiento(confirmado = false) {
     if (ed.liquidacionIds) await marcarContabilizados("liquidaciones", ed.liquidacionIds, id);
     if (ed.finiquitoIds) await marcarContabilizados("finiquitos", ed.finiquitoIds, id);
     if (ed.depItems) await marcarDepreciacion(ed.depPeriodo, ed.depItems, id);
+    if (ed.f29Periodo && borradorF29(ed.f29Periodo)) await S.almacen.set(`empresas/${S.eid}/f29/${ed.f29Periodo}`, { ...borradorF29(ed.f29Periodo), pagado: true, fecha_pago: ed.fecha, pago_asiento: id, pago_total: ed.f29Pagado || 0 });
     if (ed.previredPeriodo) await S.almacen.set(`empresas/${S.eid}/previred/${ed.previredPeriodo}`, { periodo: ed.previredPeriodo, fecha_pago: ed.fecha, folio: ed.previredFolio || "", cotizaciones: ed.previredCot, recargos: ed.previredMultas || 0, total: ed.previredCot + (ed.previredMultas || 0), asiento: id, guardado_en: new Date().toISOString() });
     S.confirmar = null;
     S.filtros.anio = ed.fecha.slice(0, 4);
     S.edit = null;
-    ir(ed.rcvIds ? "rcv" : ed.sueldoIds ? "sueldos" : ed.honorarioIds ? "honorarios" : (ed.liquidacionIds || ed.finiquitoIds || ed.previredPeriodo) ? "rrhh" : ed.depItems ? "activos" : "asientos");
+    ir(ed.rcvIds ? "rcv" : ed.sueldoIds ? "sueldos" : ed.honorarioIds ? "honorarios" : (ed.liquidacionIds || ed.finiquitoIds || ed.previredPeriodo) ? "rrhh" : ed.depItems ? "activos" : ed.f29Periodo ? "f29" : "asientos");
     aviso(`Asiento N° ${nuevo} guardado.`);
   }, "No se pudo guardar el asiento");
 }
@@ -1931,6 +1932,9 @@ const CONCEPTOS = {
   clientes: ["Clientes", ["ACTIVO"], [/^clientes/i, /deudores por ventas?/i]],
   ventas_boletas: ["Ventas con boleta y comprobantes de pago: cuenta del total (caja, banco o clientes)", ["ACTIVO"], [/^clientes/i, /deudores por ventas?/i, /^caja/i]],
   remanente_iva: ["Remanente de crédito fiscal (F29)", ["ACTIVO"], [/remanente/i]],
+  ppm_por_pagar: ["PPM por pagar (provisión de PPM, F29)", ["PASIVO"], [/provisi[oó]n ppm/i, /ppm por pagar/i]],
+  multas_fiscales: ["Multas e intereses fiscales por pagar tarde el F29 (gasto)", ["GASTO"], [/multas? e intereses fiscal/i, /multas? fiscal/i, /intereses? y multas/i]],
+  f29_banco: ["F29: cuenta desde la que se paga (banco)", ["ACTIVO"], [/^banco/i]],
   sueldo_empresarial: ["Sueldo empresarial (gasto)", ["GASTO"], [/sueldo empresarial/i, /remuneraciones/i]],
   pago_sueldos: ["Sueldo empresarial: cuenta del líquido (banco o remuneraciones por pagar)", ["ACTIVO", "PASIVO"], [/^banco/i, /remuneraciones por pagar/i]],
   afp_por_pagar: ["Sueldo empresarial: AFP por pagar", ["PASIVO"], [/afp/i, /cotizaciones previsionales/i]],
@@ -1957,7 +1961,7 @@ const CONCEPTOS = {
 const GRUPOS_CONCEPTOS = [
   ["Centralización de compras", ["compras_neto", "compras_activo_fijo", "iva_credito", "compras_iva_no_recuperable", "compras_otros_impuestos", "proveedores"]],
   ["Centralización de ventas", ["ventas_neto", "ventas_exento", "iva_debito", "ventas_otros_impuestos", "clientes", "ventas_boletas"]],
-  ["Borrador del F29", ["remanente_iva", "retencion_honorarios", "impuesto_unico"]],
+  ["Borrador del F29", ["remanente_iva", "retencion_honorarios", "impuesto_unico", "ppm_por_pagar", "multas_fiscales", "f29_banco"]],
   ["Sueldo empresarial y honorarios", ["sueldo_empresarial", "pago_sueldos", "afp_por_pagar", "salud_por_pagar", "honorarios_gasto", "honorarios_pago"]],
   ["Remuneraciones del personal", ["rem_sueldos", "rem_gratificacion", "rem_no_imponibles", "rem_leyes_sociales", "rem_cotizaciones", "rem_asig_familiar", "rem_otros_descuentos", "rem_indemnizaciones", "rem_anticipos", "rem_liquido", "rem_multas", "previred_pago"]],
   ["Activo fijo", ["depreciacion_gasto", "depreciacion_acumulada"]],
@@ -4263,6 +4267,7 @@ function vistaF29Estado() {
     <div class="tarjeta"><span>Estado</span><strong>${b.declarado ? "Declarado" : "Borrador"}</strong></div>
   </div>
   <p class="ayuda">Guardado el ${b.guardado_en ? fechaHora(b.guardado_en) : "—"}. ${esSimplificada() ? "" : "En contabilidad completa el pago se registra con un asiento (glosa «PAGO F29 …» con el folio) en Registro → Asientos. "}Para ver o editar el cálculo, ve a «Borrador» o al «Historial».</p>
+  ${panelPagoAsientoF29(b, periodo)}
   ${formEstadoF29(b, periodo)}`;
 }
 
@@ -4356,6 +4361,67 @@ function formEstadoF29(b, periodo) {
       ${S.confirmar === "f29" ? `<span class="confirmar"><span>¿Eliminar el borrador de ${nombrePeriodo(periodo)}? El mes siguiente ya no tomará su remanente.</span><button class="btn peligro" type="button" data-accion="eliminar-f29">Sí, eliminar</button><button class="btn sec" type="button" data-accion="cancelar-confirmacion">No</button></span>`
         : `<button class="btn enlace" type="button" data-accion="pedir-eliminar-f29">Eliminar borrador</button>`}</div>`)}
   </form>`;
+}
+
+/* Pago del F29 en contabilidad completa: propuesta de asiento según los códigos del borrador y los saldos de IVA al cierre del período. */
+function saldoCuentaAl(id, hasta) {
+  if (!id) return 0;
+  const inicio = corte(hasta); let s = 0;
+  for (const a of S.lista) { if (a.cierre || a.fecha < inicio || a.fecha > hasta) continue; for (const l of a.lineas) if (l.cuenta === id) s += (l.debe || 0) - (l.haber || 0); }
+  return s;
+}
+function propuestaPagoF29(periodo, multa = 0) {
+  const b = borradorF29(periodo);
+  if (!b) throw new ErrorRcv("Guarda primero el borrador de este F29.");
+  const m = montosPagoF29(b), ct = cuentasTributarias(), fin = ultimoDia(periodo), c = b.codigos || {};
+  if (!m.total && !multa) throw new ErrorRcv("Este F29 no tiene nada que pagar.");
+  const L = [], debe = (k, monto) => { if (monto > 0) L.push({ cuenta: cuentaConcepto(ct, k), debe: monto, haber: 0 }); }, haber = (k, monto) => { if (monto > 0) L.push({ cuenta: cuentaConcepto(ct, k), debe: 0, haber: monto }); };
+  debe("ppm_por_pagar", m.ppm); debe("retencion_honorarios", m.ret); debe("impuesto_unico", m.iusc);
+  let modo = "";
+  if (m.iva > 0 || (c["538"] || 0) > 0 || (c["537"] || 0) > 0) {
+    const sDeb = -saldoCuentaAl(ct.iva_debito, fin), sCre = saldoCuentaAl(ct.iva_credito, fin);
+    if (sDeb > 0 || sCre > 0) {
+      /* El IVA del mes sigue en las cuentas de débito y crédito: se cancelan y la diferencia con lo que se paga va al remanente. */
+      modo = "las cuentas de IVA débito y crédito del mes se cancelan contra el pago y el remanente";
+      debe("iva_debito", sDeb); haber("iva_credito", sCre);
+      const dif = sDeb - sCre - m.iva;
+      if (dif > 0) haber("remanente_iva", dif); else if (dif < 0) debe("remanente_iva", -dif);
+    } else if (m.iva > 0) {
+      /* Los ajustes de fin de mes ya pasaron el IVA a la cuenta de remanente: lo que se paga la deja en cero. */
+      modo = "el IVA del mes ya estaba traspasado a la cuenta de remanente por los ajustes de fin de mes";
+      debe("remanente_iva", m.iva);
+    }
+  }
+  if (multa > 0) debe("multas_fiscales", multa);
+  const totalDebe = L.reduce((s, l) => s + l.debe, 0), otrosHaber = L.reduce((s, l) => s + l.haber, 0), pagado = totalDebe - otrosHaber;
+  if (pagado <= 0) throw new ErrorRcv("El asiento de pago no resulta en un pago al banco: revisa los saldos de IVA.");
+  haber("f29_banco", pagado);
+  const esperado = m.total + multa;
+  return { lineas: L, pagado, esperado, modo, glosa: `PAGO F29 ${mesMayus(periodo)}${b.folio_sii ? " - N°" + b.folio_sii : ""}` };
+}
+function proponerPagoF29() {
+  const periodo = periodoEstadoF29(), fecha = $("#f29a-fecha").value, multa = parseMonto($("#f29a-multa").value || "0");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return aviso("Ingresa la fecha de pago.");
+  if (fecha.slice(0, 7) <= periodo) return aviso("La fecha de pago debe ser posterior al período del F29.");
+  if (Number.isNaN(multa) || multa < 0) return aviso("Multas e intereses: ingresa un monto en pesos enteros, sin decimales.");
+  try {
+    const r = propuestaPagoF29(periodo, multa);
+    S.pestana.f29 = "estado";
+    abrirPropuesta(fecha, r.glosa, r.lineas, `Pago del F29 de ${nombrePeriodo(periodo)}${r.modo ? `: ${r.modo}` : ""}. Se paga al banco $${clp(r.pagado)}${r.pagado !== r.esperado ? ` (el F29 dice $${clp(r.esperado)}: revisa la diferencia)` : ""}.`, { f29Periodo: periodo, f29Pagado: r.pagado });
+  } catch (e) { if (e instanceof ErrorRcv) aviso(e.message); else throw e; }
+}
+function panelPagoAsientoF29(b, periodo) {
+  if (esSimplificada()) return "";
+  const m = montosPagoF29(b), a = b.pago_asiento && S.lista.find((x) => x.id === b.pago_asiento);
+  if (a) return `<section class="caja"><h2>Pago del F29</h2><p><span class="etiqueta">pagado</span> el ${fmtFecha(b.fecha_pago || a.fecha)} por $${clp(b.pago_total ?? a.total)} · <button class="btn enlace" type="button" data-asiento="${esc(a.id)}">Asiento N° ${a.numero}</button></p></section>`;
+  if (!S.puedeEscribir) return "";
+  if (!m.total) return `<section class="caja"><h2>Pago del F29</h2><p class="ayuda">Este F29 no tiene nada que pagar (total $0): no hay asiento de pago.</p></section>`;
+  const filas = [["IVA determinado", m.iva], ["PPM", m.ppm], ["Retención de 2ª categoría", m.ret], ["Impuesto único de 2ª categoría", m.iusc]].filter(([, v]) => v);
+  return `<section class="caja"><h2>Registrar el pago del F29</h2>
+    <p class="ayuda">Total a pagar $${clp(m.total)}: ${filas.map(([t, v]) => `${t} $${clp(v)}`).join(" · ")}. Se abre el asiento propuesto para que lo revises antes de guardarlo: carga PPM por pagar, retenciones e IVA y abona el banco.</p>
+    <div class="barra"><label>Fecha de pago<input type="date" id="f29a-fecha" value="${esc(b.fecha_declaracion || periodoSiguiente(periodo) + "-20")}"></label>
+      <label>Intereses y multas ($, si pagaste con atraso)<input id="f29a-multa" inputmode="numeric" placeholder="0"></label>
+      <button class="btn" type="button" data-n="f29-pagar-asiento">Proponer el asiento de pago</button></div></section>`;
 }
 
 /* Pago del F29 en el libro de caja (contabilidad simplificada): se ofrece al declararlo; si el total a pagar es $0 (remanente de crédito fiscal, mes sin ventas) no hay pago que registrar. */
@@ -7992,6 +8058,7 @@ document.addEventListener("click", (ev) => {
     case "anexo-cancelar": S.anexoEdit = null; render(); break;
     case "pdf-certificado": { const tr = trabajadorPorId(id); ocupado(async () => { aviso("Generando PDF…"); await descargarBlob(`certificado_trabajo_${nombreSeguro(tr.nombre)}.pdf`, await pdfCertificado(tr), "Certificado descargado."); }, "No se pudo generar el certificado"); break; }
     case "previred-pagar": registrarPagoPrevired(); break;
+    case "f29-pagar-asiento": proponerPagoF29(); break;
     case "prvd-plan-quitar": ocupado(async () => { await S.almacen.del(`empresas/${S.eid}/previred_plan/${periodoLiquidaciones()}`); render(); aviso("Planilla quitada."); }, "No se pudo quitar la planilla"); break;
     case "djd-fila-agregar": S.djBorrador.rows.push({ rut: "", nombre: "", meses: {}, impuesto: 0 }); S.djSaltarLectura = true; render(); break;
     case "djd-fila-quitar": S.djBorrador.rows.splice(+id, 1); S.djSaltarLectura = true; render(); break;
