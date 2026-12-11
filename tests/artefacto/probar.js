@@ -856,7 +856,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     const antes = S.rcv.length; await importarMigracionRcv(); await new Promise((r) => setTimeout(r, 200));
     const importados = S.rcv.filter((x) => x.origen === "importación Excel");
     await prepararMigracionRcv([new File([buf], "RCV_2031.xlsx")]); const R3 = resumenMigracion();
-    ir("rcv"); await new Promise((r) => setTimeout(r, 50)); const html = document.querySelector("main").textContent;
+    S.pestana.rcv = "cargar"; ir("rcv"); await new Promise((r) => setTimeout(r, 50)); const html = document.querySelector("main").textContent;
     S.migra = null;
     for (const x of importados) await S.almacen.del(`empresas/e1/rcv/${x.id}`);
     await new Promise((r) => setTimeout(r, 150));
@@ -911,7 +911,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     const d = { periodo: "2031-09", fecha: "2031-09-10", tipo_doc: 33, exento: 0, cantidad: 1, iva_no_recuperable: 0, activo_fijo: false, asiento: "", registro: "COMPRA", rut: "81.537.600-5", folio: "7", neto: 1000, iva: 190, otros_impuestos: 120, otros_detalle: [{ codigo: "271", valor: 120, tasa: "18" }], total: 1310, id: "k1" };
     S.rcv = [d]; S.rcvPeriodo = "2031-09"; S.rcvPeriodoEid = S.eid;
     const antes = tratamientoOtro("271"), panel = panelAceptarCarga("COMPRA");
-    ir("rcv"); await new Promise((r) => setTimeout(r, 60));
+    S.pestana.rcv = "compras"; ir("rcv"); await new Promise((r) => setTimeout(r, 60));
     const sel = document.getElementById("ca-cod-271"); if (sel) sel.value = "anticipo";
     await aceptarCargaRcv("COMPRA"); await new Promise((r) => setTimeout(r, 120));
     const despues = tratamientoOtro("271"), o = otrosDeDoc(d), aceptada = cargaAceptada("2031-09", "COMPRA"), panel2 = panelAceptarCarga("COMPRA");
@@ -926,7 +926,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     const sr = S.rcv, e0 = JSON.stringify(empresa().rcv_aceptado || null), base = { periodo: "2031-09", fecha: "2031-09-10", exento: 0, iva_no_recuperable: 0, otros_impuestos: 0, activo_fijo: false, asiento: "", registro: "VENTA" };
     S.rcv = [{ ...base, id: "f1", tipo_doc: 33, rut: "76.111.111-1", razon_social: "CLIENTE UNO", folio: "10", neto: 10000, iva: 1900, total: 11900, cantidad: 1 }, { ...base, id: "f2", tipo_doc: 33, rut: "76.222.222-2", razon_social: "CLIENTE DOS", folio: "11", neto: 20000, iva: 3800, total: 23800, cantidad: 1 },
       { ...base, id: "b1", tipo_doc: 39, rut: "78.268.099-4", razon_social: "Resumen boleta electrónica", folio: "RESUMEN 2031-09", fecha: "2031-09-30", neto: 84034, iva: 15966, total: 100000, cantidad: 42 }];
-    S.rcvPeriodo = "2031-09"; S.rcvPeriodoEid = S.eid; S.pestana.rcv = "mes"; ir("rcv"); await new Promise((r) => setTimeout(r, 80));
+    S.rcvPeriodo = "2031-09"; S.rcvPeriodoEid = S.eid; S.pestana.rcv = "ventas"; ir("rcv"); await new Promise((r) => setTimeout(r, 80));
     const html = document.querySelector("main").innerHTML, secciones = /Facturas de ventas/.test(html) && /Boletas, comprobantes de pago y otros ingresos/.test(html), boton = !!document.querySelector('[data-n="rcv-aceptar"][data-id="VENTA"]');
     const resumen = resumenCargaRcv("2031-09", "VENTA");
     await aceptarCargaRcv("VENTA"); await new Promise((r) => setTimeout(r, 120));
@@ -936,6 +936,39 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     return { secciones, boton, resumen: [resumen.facturas.n, resumen.facturas.total, resumen.boletas.n, resumen.boletas.total, resumen.total], ac: ac && [ac.facturas.n, ac.boletas.n, ac.total], sinCompras };
   });
   ok("las ventas del RCV se separan en facturas y boletas, cada una con su detalle, y se pueden aceptar aparte de las compras", vt.secciones && vt.boton && JSON.stringify(vt.resumen) === "[2,35700,42,100000,135700]" && JSON.stringify(vt.ac) === "[2,42,135700]" && vt.sinCompras === null, JSON.stringify(vt));
+  console.log("Subpestañas del RCV");
+  const sp = await page.evaluate(async () => {
+    const w = (ms = 60) => new Promise((r) => setTimeout(r, ms)), sr = S.rcv, base = { periodo: "2031-09", fecha: "2031-09-10", exento: 0, iva_no_recuperable: 0, otros_impuestos: 0, activo_fijo: false, asiento: "", cantidad: 1 };
+    S.rcv = [{ ...base, id: "sc1", registro: "COMPRA", tipo_doc: 33, rut: "76.111.111-1", razon_social: "PROVEEDOR UNO", folio: "501", neto: 100000, iva: 19000, total: 119000 },
+      { ...base, id: "sc2", registro: "COMPRA", tipo_doc: 33, rut: "76.111.111-1", razon_social: "PROVEEDOR UNO", folio: "502", neto: 50000, iva: 9500, total: 55000, revisar_total: true, total_rcv: 55000, dif_total: -4500 },
+      { ...base, id: "sv1", registro: "VENTA", tipo_doc: 33, rut: "76.222.222-2", razon_social: "CLIENTE UNO", folio: "10", neto: 20000, iva: 3800, total: 23800 }];
+    S.rcvPeriodo = "2031-09"; S.rcvPeriodoEid = S.eid; const r = {};
+    const ver = async (p) => { S.pestana.rcv = p; ir("rcv"); await w(); return document.querySelector("main").innerHTML; };
+    S.pestana.rcv = "mes"; ir("rcv"); await w(); r.legado = pestanaRcv();
+    r.tabs = [...document.querySelectorAll('.pestanas [data-pestana^="rcv:"]')].map((b) => b.dataset.pestana.split(":")[1]);
+    r.contadores = [...document.querySelectorAll('[data-pestana="rcv:compras"] .cont, [data-pestana="rcv:ventas"] .cont')].map((x) => x.textContent);
+    r.punto = !!document.querySelector('[data-pestana="rcv:compras"] .pend') === !esSimplificada() || esSimplificada();
+    const res = await ver("resumen"), car = await ver("cargar"), com = await ver("compras"), ven = await ver("ventas"), rep = await ver("reportes"), his = await ver("historial");
+    r.resumen = [/Cierre de/.test(res), /Situación del mes/.test(res), /Total del RCV distinto a neto/.test(res), !/Importar el RCV/.test(res), !/PROVEEDOR UNO/.test(res)];
+    r.cargar = [/Importar el RCV/.test(car), /Estado de la carga/.test(car), !/PROVEEDOR UNO/.test(car)];
+    r.compras = [/PROVEEDOR UNO/.test(com), !/CLIENTE UNO/.test(com), /Aceptar la carga de compras/.test(com), /Eliminar marcados/.test(com)];
+    r.ventas = [/CLIENTE UNO/.test(ven), !/PROVEEDOR UNO/.test(ven), /Facturas de ventas/.test(ven), /Eliminar marcados/.test(ven)];
+    r.reportes = [/Registro de /.test(rep), !/PROVEEDOR UNO/.test(rep), !/Importar el RCV/.test(rep)];
+    r.historial = /Historial del Registro de Compras y Ventas/.test(his);
+    S.pestana.rcv = "compras"; S.rcvSel.add("sc1"); ir("rcv"); await w();
+    document.querySelector('[data-pestana="rcv:ventas"]').click(); await w();
+    r.seleccionLimpia = S.rcvSel.size === 0 && S.pestana.rcv === "ventas";
+    S.pestana.rcv = "historial"; S.rcv = sr; S.pestana.rcv = "resumen"; ir("inicio");
+    return r;
+  });
+  igual("el RCV tiene seis subpestañas y la guardada de antes («mes») abre el Resumen", [sp.tabs, sp.legado], [["resumen", "cargar", "compras", "ventas", "reportes", "historial"], "resumen"]);
+  igual("las pestañas de compras y ventas muestran la cantidad de documentos", sp.contadores, ["2", "1"]);
+  igual("el Resumen trae el cierre del mes y la situación del mes, y avisa de los totales del RCV que no cuadran", sp.resumen, [true, true, true, true, true]);
+  igual("Cargar trae la importación y el estado de la carga, sin las tablas", sp.cargar, [true, true, true]);
+  igual("Compras trae solo las compras, su aceptación y eliminar marcados", sp.compras, [true, true, true, true]);
+  igual("Ventas trae solo las ventas, con sus facturas y boletas", sp.ventas, [true, true, true, true]);
+  igual("Reportes trae la descarga del mes y la impresión por rango", sp.reportes, [true, true, true]);
+  ok("Historial se mantiene y cambiar de pestaña limpia los documentos marcados", sp.historial && sp.seleccionLimpia, JSON.stringify(sp));
   const es = await page.evaluate(() => { const d = { periodo: "2031-09", registro: "COMPRA", asiento: "" }, c = { ...d, asiento: "a1" }; return { cent: estadoDocRcv(c).texto, sin: estadoDocRcv(d).texto, simp: esSimplificada() }; });
   igual("el estado del documento del RCV dice centralizado, por centralizar o por aceptar, nunca «pendiente»", [es.cent, es.sin], ["Centralizado", es.simp ? "Por aceptar" : "Por centralizar"]);
   const hi = await page.evaluate(async () => {
@@ -1135,7 +1168,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     const csv = "Folio;Fecha;RUT;Razon;Neto;IVA;Total\r\n1;05-05-2032;76111111-1;PROV;100000;19000;119000\r\n9;06-05-2032;76111111-1;PROV;50000;9500;59500\r\n";
     const hojas = await analizarArchivosRcv([{ nombre: "propio_05-2032.csv", buffer: new TextEncoder().encode(csv).buffer }]);
     const mapeo = !!hojas[0].mapeo, sel = hojas[0].mapeo?.sel;
-    S.rcvPeriodo = per; S.rcvPeriodoEid = S.eid; ir("rcv"); S.migra = { hojas, criterio: "recalcular", eliminar: new Set() }; render(); await new Promise((r) => setTimeout(r, 50));
+    S.rcvPeriodo = per; S.rcvPeriodoEid = S.eid; S.pestana.rcv = "cargar"; ir("rcv"); S.migra = { hojas, criterio: "recalcular", eliminar: new Set() }; render(); await new Promise((r) => setTimeout(r, 50));
     const hayFormulario = !!document.querySelector("#mg-map-0-folio");
     const pp = document.querySelector("#mg-map-0-periodo"); if (pp) pp.value = per; aplicarMapeoRcv(0); await new Promise((r) => setTimeout(r, 50));
     const h = S.migra.hojas[0], R = resumenMigracion();
@@ -1278,7 +1311,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     const base = { periodo: per, fecha: per + "-10", tipo_doc: 33, exento: 0, cantidad: 1, iva_no_recuperable: 0, otros_impuestos: 0, activo_fijo: false, asiento: "", rut: "76.111.111-1", razon_social: "P" };
     S.rcv = [{ ...base, id: "w1", registro: "COMPRA", folio: "1", neto: 100000, iva: 19000, total: 119000 }]; S.caja = [];
     await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "simplificada" });
-    S.rcvPeriodo = per; S.rcvPeriodoEid = S.eid; ir("rcv"); await new Promise((x) => setTimeout(x, 50));
+    S.rcvPeriodo = per; S.rcvPeriodoEid = S.eid; S.pestana.rcv = "cargar"; ir("rcv"); await new Promise((x) => setTimeout(x, 50));
     r.bloqueado = !!document.querySelector('[data-n="rcv-llevar-libro"][disabled]');
     await BD.setEmpresa(S.eid, { ...empresa(), tipo_contabilidad: "simplificada", rcv_aceptado: { [per]: { COMPRA: { fecha: "2036-10-01", n: 1, total: 119000 } } } });
     render(); await new Promise((x) => setTimeout(x, 50));
@@ -1570,7 +1603,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     await BD.setAsiento("e1", "avinc", { fecha: "2031-11-30", glosa: "CENTRALIZACION MANUAL", apertura: false, cierre: false, creado: 9, lineas: [{ cuenta: cta("1.1.02"), debe: 500000, haber: 0 }, { cuenta: cta("4.1.01"), debe: 0, haber: 500000 }] });
     await new Promise((r) => setTimeout(r, 80));
     S.rcv = [{ id: "vv1", registro: "VENTA", periodo: "2031-11", tipo_doc: 41, folio: "RESUMEN 2031-11", fecha: "2031-11-30", rut: "1-9", razon_social: "Boletas", neto: 0, exento: 500000, iva: 0, otros_impuestos: 0, iva_no_recuperable: 0, total: 500000, cantidad: 1, asiento: "", cuenta: "" }];
-    S.rcvPeriodo = "2031-11"; S.rcvPeriodoEid = S.eid; S.pestana.rcv = "mes"; ir("rcv");
+    S.rcvPeriodo = "2031-11"; S.rcvPeriodoEid = S.eid; S.pestana.rcv = "ventas"; ir("rcv");
     const antes = pendiente(S.rcv[0]);
     document.querySelector('[data-accion="vincular-abrir"][data-registro="VENTA"]').click(); await new Promise((r) => setTimeout(r, 60));
     const sel = document.querySelector("#vinc-asiento"); sel.value = "avinc"; sel.dispatchEvent(new Event("change", { bubbles: true })); await new Promise((r) => setTimeout(r, 60));
