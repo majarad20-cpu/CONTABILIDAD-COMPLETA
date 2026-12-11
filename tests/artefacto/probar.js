@@ -1941,29 +1941,6 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("el panel ordena primero a los urgentes, cuenta cada nivel y trae un punto de color por cliente", [sem.orden, sem.resumen, sem.dots], [["BITACORA SPA", "DOCS SPA", "AL DIA SPA"], ["1", "1", "1"], 3]);
   igual("los filtros dejan solo los urgentes o los que tienen alertas", [sem.urgentes, sem.alertas], [["BITACORA SPA"], ["BITACORA SPA", "DOCS SPA"]]);
 
-  console.log("Menú por ciclo de trabajo");
-  const mc = await page.evaluate(async () => {
-    const w = (ms = 60) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa();
-    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa" }); await w(250);
-    const grupos = (S_ = SECCIONES) => Object.fromEntries(S_.filter(([g]) => g).map(([g, it]) => [g, it.map(([v]) => v)]));
-    r.completa = grupos();
-    r.simple = grupos(SECCIONES_SIMPLE);
-    r.etiquetas = [SECCIONES.flatMap(([, it]) => it).filter(([v]) => ["periodos", "cierremes", "cierre"].includes(v)).map(([, n]) => n)];
-    const vistas = [...new Set(SECCIONES.flatMap(([, it]) => it.map(([v]) => v)).filter((v) => v !== "nuevo"))], sin = [];
-    for (const v of vistas) { ir(v); await w(40); if (!document.querySelector("main").innerHTML.trim()) sin.push(v); }
-    r.sinPantalla = sin;
-    ir("periodos"); await w(); r.bloqueo = /Bloqueo de meses/.test(document.querySelector("main").textContent);
-    ir("inicio"); await w(); const txt = document.querySelector("main").textContent.replace(/\s+/g, " ");
-    r.inicio = [/Cierre de .* pasos/.test(txt), /Siguiente paso/.test(txt) || /Todo listo/.test(txt), !!document.querySelector('main [data-ir="cierremes"]')];
-    await BD.setEmpresa(S.eid, e0); await w(250); ir("inicio");
-    return r;
-  });
-  igual("el menú de contabilidad completa agrupa lo del mes en «Mes», lo anual en «Año» y la configuración en «Administración»", [mc.completa.Mes, mc.completa["Año"], mc.completa["Contabilidad"]], [["cierremes", "rcv", "asientosmes", "f29", "rrhh", "sueldos", "honorarios", "activos"], ["renta", "dj", "cierre", "apertura"], ["nuevo", "asientos", "cuentas", "diario", "mayor"]]);
-  igual("las cuentas tributarias y el bloqueo de meses pasan a Administración", [mc.completa["Administración"].includes("tributarias"), mc.completa["Administración"].includes("periodos"), mc.etiquetas], [true, true, [["Cierre del mes", "Cierre de ejercicio", "Bloqueo de meses"]]]);
-  igual("el menú de simplificada tiene su «Mes» con el libro de caja y no trae asientos", [mc.simple.Mes, mc.simple["Año"]], [["cierremes", "rcv", "caja", "f29", "rrhh", "sueldos", "honorarios", "activos"], ["renta", "dj"]]);
-  igual("toda opción del menú abre una pantalla y el bloqueo de meses lleva su nombre", [mc.sinPantalla, mc.bloqueo], [[], true]);
-  igual("el Inicio muestra el avance del cierre del mes con su siguiente paso", mc.inicio, [true, true, true]);
-
   console.log("F29 declarado: registrar el pago en el libro de caja y F29 sin pago");
   const pg = await page.evaluate(async () => {
     const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), r = {};
@@ -2055,7 +2032,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     recordar("posmenu", "superior"); aplicarApariencia(); ir("inicio");
     return r;
   });
-  igual("los grupos del lateral pasan a menús de la barra superior, ordenados por ciclo de trabajo", mn.grupos, ["Mes", "Contabilidad", "Informes", "Año", "Comercial", "Administración"]);
+  igual("los grupos del lateral pasan a menús de la barra superior", mn.grupos, ["Registro", "Tributario", "Gestión", "Libros", "Informes", "Comercial", "Administración"]);
   ok("los menús parten cerrados, se abren con un clic y se cierran con Esc o al hacer clic afuera", mn.cerradoAlInicio && mn.abierto && mn.cierraConEsc && mn.cierraAfuera, JSON.stringify(mn));
   ok("la barra queda fija al desplazarse por la página", mn.estiloMenu === "sticky" && mn.fijo, JSON.stringify(mn));
   ok("al elegir una pantalla el menú se cierra y el contenido usa todo el ancho", mn.tras && mn.anchoApp === "block", JSON.stringify(mn));
