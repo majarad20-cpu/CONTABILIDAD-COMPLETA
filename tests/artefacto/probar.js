@@ -1734,6 +1734,43 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("la lista de asientos se filtra por tipo y las opciones traen su cantidad", [fas.todos, fas.centr, fas.opciones[0], fas.opciones[1]], [9, 2, "Todos (9)", "Centralización de compras y ventas (2)"]);
   igual("agrupar por mes pone un título por mes con su cantidad y total", fas.grupos, ["Enero 2048 · 4 asientos · $14.000", "Febrero 2048 · 5 asientos · $31.000"]);
 
+  console.log("Pago del F29 en contabilidad completa: asiento propuesto");
+  const pf = await page.evaluate(async () => {
+    const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id;
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", ejercicio: 2049, inicio_actividades: "2049-01-01", tributarias: { ...(e0.tributarias || {}), remanente_iva: id("1.1.10") } }); await w(250);
+    const poner = async (c) => { await S.almacen.set(`empresas/${S.eid}/f29/2049-03`, { declarado: true, fecha_declaracion: "2049-04-18", folio_sii: "555", observacion: "", codigos: c, entradas: {}, alertas: [], comparacion: [], guardado_en: new Date().toISOString() }); await w(250); };
+    const asi = (lin) => ({ id: "ivx" + Math.random().toString(36).slice(2), numero: 1, fecha: "2049-03-31", glosa: "X", lineas: lin, total: 0, apertura: false, cierre: false });
+    const L = (p) => p.lineas.map((l) => [S.porId.get(l.cuenta).codigo, l.debe, l.haber]), sl = S.lista;
+    S.lista = [asi([{ cuenta: id("2.1.10"), debe: 0, haber: 190000 }, { cuenta: id("1.1.09"), debe: 100000, haber: 0 }])];
+    await poner({ "89": 90000, "598": 0, "62": 5000, "151": 0, "48": 0, "91": 95000, "538": 190000, "537": 100000 });
+    const A = propuestaPagoF29("2049-03"); r.A = [L(A), A.pagado, A.esperado];
+    S.lista = [];
+    await poner({ "89": 40000, "598": 0, "62": 2000, "151": 0, "48": 0, "91": 42000, "538": 0, "537": 0 });
+    const B = propuestaPagoF29("2049-03"); r.B = [L(B), B.pagado];
+    const C = propuestaPagoF29("2049-03", 1500); r.C = [L(C), C.pagado, C.esperado];
+    await poner({ "89": 0, "598": 0, "62": 0, "151": 0, "48": 0, "91": 0, "77": 5000 });
+    try { propuestaPagoF29("2049-03"); r.nada = "sin error"; } catch (e) { r.nada = e.message; }
+    await poner({ "89": 40000, "598": 0, "62": 2000, "151": 0, "48": 0, "91": 42000, "538": 0, "537": 0 });
+    S.vista = "f29"; S.f29Ver = null; parametrosF29().periodo = "2049-03"; S.pestana.f29 = "estado"; render(); await w();
+    r.panel = !!document.querySelector('[data-n="f29-pagar-asiento"]') && !!document.querySelector("#f29a-fecha");
+    document.querySelector("#f29a-fecha").value = "2049-04-20"; document.querySelector('[data-n="f29-pagar-asiento"]').click(); await w();
+    r.editor = [S.vista, S.edit?.glosa, S.edit?.lineas.length];
+    await guardarAsiento(); await w(400);
+    const b = borradorF29("2049-03"), a = S.lista.find((x) => x.id === b?.pago_asiento);
+    r.guardado = [b?.pagado === true, b?.fecha_pago, b?.pago_total, !!a, S.vista];
+    S.pestana.f29 = "estado"; parametrosF29().periodo = "2049-03"; S.vista = "f29"; render(); await w();
+    r.pagado = /pagado/.test(document.body.textContent) && !document.querySelector('[data-n="f29-pagar-asiento"]');
+    if (a) await S.almacen.del(`empresas/${S.eid}/asientos/${a.id}`);
+    await S.almacen.del(`empresas/${S.eid}/f29/2049-03`); await BD.setEmpresa(S.eid, e0); await w(300); S.lista = sl; ir("inicio");
+    return r;
+  });
+  igual("el pago del F29 sin ajustes mensuales cancela el IVA débito y crédito del mes y abona el banco", [pf.A[0], pf.A[1], pf.A[2]], [[["2.1.11", 5000, 0], ["2.1.10", 190000, 0], ["1.1.09", 0, 100000], ["1.1.02", 0, 95000]], 95000, 95000]);
+  igual("con el IVA ya traspasado al remanente, el pago lo deja en cero", pf.B, [[["2.1.11", 2000, 0], ["1.1.10", 40000, 0], ["1.1.02", 0, 42000]], 42000]);
+  igual("los intereses y multas del pago atrasado van a la cuenta de multas fiscales y al banco", pf.C, [[["2.1.11", 2000, 0], ["1.1.10", 40000, 0], ["5.3.02", 1500, 0], ["1.1.02", 0, 43500]], 43500, 43500]);
+  igual("un F29 sin nada que pagar no propone asiento", pf.nada, "Este F29 no tiene nada que pagar.");
+  ok("Declaración y pago ofrece proponer el asiento y lo abre en el editor con la glosa y el folio", pf.panel && pf.editor[0] === "editor" && pf.editor[1] === "PAGO F29 MARZO 2049 - N°555" && pf.editor[2] >= 3, JSON.stringify(pf.editor));
+  ok("al guardar el asiento el F29 queda pagado, con su asiento, y vuelve a Declaración y pago", pf.guardado[0] && pf.guardado[1] === "2049-04-20" && pf.guardado[2] === 42000 && pf.guardado[3] && pf.guardado[4] === "f29" && pf.pagado, JSON.stringify(pf));
+
   console.log("F29 declarado: registrar el pago en el libro de caja y F29 sin pago");
   const pg = await page.evaluate(async () => {
     const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), r = {};
