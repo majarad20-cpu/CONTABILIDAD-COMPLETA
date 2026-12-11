@@ -437,7 +437,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.19.0";
+const VERSION = "2.19.1";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -4094,19 +4094,9 @@ async function aExcel(inf) {
 
 /* ------------------------------------------------------------------ exportación: pantalla */
 /* Informe de la pantalla actual (cada vista lo deja en S.informe). */
-/* Todo PDF (informe, libro, contrato, cotización) se guarda siempre en Drive, con el nombre que se elige, y además se descarga. Si Drive falla, la descarga sigue. */
 async function guardarArchivo(nombre, blob) {
   if (!S.descargas) throw new Error("La descarga de archivos no está disponible en esta vista.");
-  const esPdf = /\.pdf$/i.test(nombre);
-  let nombreFinal = nombre;
-  if (esPdf && S.mcp) {
-    const elegido = await pedirNombreDrive(nombre, ["pdf"], "Guardar el PDF en Google Drive y descargarlo", "Guardar y descargar");
-    if (!elegido) return false;
-    nombreFinal = `${elegido}.pdf`;
-    try { const u = await subirArchivoDrive(nombreFinal, blob, "application/pdf", { exacto: true }); estadoDrive(`PDF guardado en Drive: ${u.ruta} › ${u.nombre}.`); }
-    catch (e) { estadoDrive(`El PDF no se guardó en Drive. ${textoErrArchivoDrive(e)}`, true); }
-  }
-  try { await S.descargas.save({ filename: nombreFinal, data: blob }); if (!esPdf) copiaAutomaticaDrive(nombre, blob); return true; }
+  try { await S.descargas.save({ filename: nombre, data: blob }); copiaAutomaticaDrive(nombre, blob); return true; }
   catch (err) { if (err?.code === "declined") return false; throw err; }
 }
 function nombreArchivo(inf, ext) { return inf.archivo ? `${inf.archivo}.${ext}` : `${nombreSeguro(empresa()?.razon_social)}_${inf.nombre}.${ext}`; }
@@ -4168,7 +4158,7 @@ function botonesExportar(csv = true) {
 /* Guardar el informe de la pantalla directamente en Google Drive (carpeta de la empresa y del año). */
 function botonDrive(csv) {
   if (!S.mcp) return "";
-  return `<span class="drive-guardar"><select id="dg-formato" aria-label="Formato para guardar en Drive"><option value="excel">Excel</option>${csv ? '<option value="csv">CSV</option>' : ""}</select><button class="btn sec" type="button" data-accion="drive-guardar">Guardar en Drive</button></span>`;
+  return `<span class="drive-guardar"><select id="dg-formato" aria-label="Formato para guardar en Drive"><option value="pdf">PDF</option><option value="excel">Excel</option>${csv ? '<option value="csv">CSV</option>' : ""}<option value="pdf+excel">PDF y Excel</option></select><button class="btn sec" type="button" data-accion="drive-guardar">Guardar en Drive</button></span>`;
 }
 
 /* ------------------------------------------------------------------ historiales */
@@ -11756,7 +11746,7 @@ async function copiaAutomaticaDrive(nombre, datos) {
 }
 /* Guardar en Drive el informe de la pantalla en PDF, Excel, CSV o PDF y Excel. */
 async function exportarADrive(formato) {
-  formato = formato || $("#dg-formato")?.value || "excel";
+  formato = formato || $("#dg-formato")?.value || "pdf";
   if (!S.mcp) return aviso("Google Drive no está disponible en esta vista.");
   const formatos = formato === "pdf+excel" ? ["pdf", "excel"] : [formato], conInforme = formatos.some((f) => f !== "csv");
   if (conInforme && !S.informe) return aviso("Este informe no se puede generar en PDF ni en Excel.");
@@ -11782,9 +11772,8 @@ function panelDriveInformes() {
   if (!S.mcp) return "";
   const u = cfgDrive.ultimo;
   return `<section class="caja"><h2>Informes y archivos en Google Drive</h2>
-    <p class="ayuda"><strong>Todo PDF que exportes (informes, libros, contratos, cotizaciones) se guarda en Drive</strong>, además de descargarse: antes te pregunta el nombre. Quedan en «${esc(CARPETA_INFORMES)}», en una carpeta por empresa y por año. Cada archivo puede pesar hasta ${Math.round(ARCHIVO_DRIVE_MAX / 1024)} KB; si lo supera, el PDF se descarga igual y se avisa.</p>
-    <p class="ayuda">Excel y CSV: usa el botón «Guardar en Drive» de cada pantalla, o activa aquí la copia automática.</p>
-    <p class="ayuda"><label class="chk"><input type="checkbox" data-rt="drive-auto" ${cfgDrive.auto ? "checked" : ""}> Guardar también una copia en Drive de cada Excel o CSV que descargue</label></p>
+    <p class="ayuda">Los botones PDF, Excel y CSV solo descargan el archivo. Para guardarlo en Drive usa el botón «Guardar en Drive» de cada pantalla (PDF, Excel, CSV o PDF y Excel): antes te pregunta el nombre. Quedan en «${esc(CARPETA_INFORMES)}», en una carpeta por empresa y por año. Cada archivo puede pesar hasta ${Math.round(ARCHIVO_DRIVE_MAX / 1024)} KB.</p>
+    <p class="ayuda"><label class="chk"><input type="checkbox" data-rt="drive-auto" ${cfgDrive.auto ? "checked" : ""}> Guardar también una copia en Drive de cada PDF, Excel o CSV que descargue (pregunta el nombre cada vez)</label></p>
     ${S.driveEstado ? `<div class="aviso ${S.driveEstado.error ? "" : "ok"}">${esc(S.driveEstado.texto)}</div>` : ""}
     <p class="ayuda">${u ? `Último archivo: <strong>${esc(u.nombre)}</strong> en ${esc(u.ruta)} (${esc(fechaHora(u.fecha))}).${u.url ? ` <a href="${esc(u.url)}" target="_blank" rel="noopener">Abrir</a>` : ""}` : "Aún no se ha guardado ningún informe en Drive."}${cfgDrive.raizUrl ? ` <a href="${esc(cfgDrive.raizUrl)}" target="_blank" rel="noopener">Abrir la carpeta de informes</a>` : ""}</p></section>`;
 }
