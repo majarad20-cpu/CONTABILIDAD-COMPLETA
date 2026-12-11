@@ -1691,6 +1691,49 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   });
   igual("el Libro Mayor no muestra «Saldo anterior» en pantalla, CSV ni PDF", sinSaldoAnt, [false, false, false]);
 
+  console.log("Subpestañas del F29 y filtros de asientos");
+  const sf29 = await page.evaluate(async () => {
+    const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa();
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "simplificada", ejercicio: 2047, inicio_actividades: "2047-01-01" }); await w(200);
+    await S.almacen.set(`empresas/${S.eid}/f29/2047-06`, { declarado: false, fecha_declaracion: "", folio_sii: "", observacion: "", codigos: { "89": 120000, "62": 16294, "151": 3698, "48": 0, "91": 139992, "77": 0 }, entradas: {}, alertas: [], comparacion: [], guardado_en: new Date().toISOString() });
+    await w(250);
+    S.vista = "f29"; S.f29Ver = null; const p = parametrosF29(); p.periodo = "2047-05"; S.pestana.f29 = "estado"; render(); await w();
+    r.tabs = [...document.querySelectorAll('.pestanas [data-pestana^="f29:"]')].map((b) => b.textContent.trim());
+    r.sinGuardar = /todavía no está guardado/.test(document.body.innerText) && !document.querySelector("#fg-declarado");
+    p.periodo = "2047-06"; render(); await w();
+    r.estado = [/Total a pagar \(91\)/.test(document.body.textContent), !!document.querySelector("#fg-declarado"), !!document.querySelector("#fg-fecha-pago")];
+    document.querySelector("#fg-declarado").checked = true; document.querySelector("#fg-folio").value = "9411035777"; document.querySelector("#fg-fecha").value = "2047-07-18";
+    document.querySelector("#fg-pago").checked = false;
+    document.querySelector('[data-form="f29-guardado"]').dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); await w(300);
+    const b = borradorF29("2047-06"); r.guardado = [b?.declarado === true, b?.folio_sii];
+    S.pestana.f29 = "mes"; render(); await w();
+    r.enBorrador = /Estado de este F29: declarado/.test(document.body.innerText.replace(/\s+/g, " ")) && /9411035777/.test(document.body.innerText);
+    await S.almacen.del(`empresas/${S.eid}/f29/2047-06`); await BD.setEmpresa(S.eid, e0); S.pestana.f29 = "historial"; await w(200); ir("inicio");
+    return r;
+  });
+  igual("el F29 tiene tres subpestañas: Borrador, Declaración y pago e Historial", sf29.tabs, ["Borrador", "Declaración y pago", "Historial"]);
+  ok("Declaración y pago avisa si el mes no está guardado, y si lo está permite marcarlo declarado con su folio sin pasar por el historial", sf29.sinGuardar && JSON.stringify(sf29.estado) === "[true,true,true]" && JSON.stringify(sf29.guardado) === '[true,"9411035777"]', JSON.stringify(sf29));
+  ok("el Borrador muestra el estado del F29 con su folio", sf29.enBorrador, JSON.stringify(sf29));
+  const fas = await page.evaluate(async () => {
+    const w = (ms = 80) => new Promise((r) => setTimeout(r, ms)), r = {}, sl = S.lista, sfl = S.filtros;
+    const mk = (id, n, fecha, glosa, x = {}) => ({ id, numero: n, fecha, glosa, lineas: [], total: 1000 * n, apertura: false, cierre: false, creado: n, ...x });
+    S.lista = [mk("a1", 1, "2048-01-31", "CENTRALIZACIÓN COMPRAS ENERO 2048"), mk("a2", 2, "2048-01-31", "COBRO DE CLIENTES ENERO 2048"), mk("a3", 3, "2048-01-31", "PROVISION PPM ENERO 2048"),
+      mk("a4", 4, "2048-02-28", "CENTRALIZACIÓN VENTAS FEBRERO 2048"), mk("a5", 5, "2048-02-28", "DEPRECIACIÓN ACTIVO FIJO FEBRERO 2048"), mk("a6", 6, "2048-02-28", "PAGO PREVIRED ENERO 2048"),
+      mk("a7", 7, "2048-02-28", "AJUSTE DE CAJA CHICA"), mk("a8", 8, "2048-01-01", "APERTURA", { apertura: true }), mk("a9", 9, "2048-02-28", "PAGO F29 ENERO 2048 - N°1")];
+    r.tipos = S.lista.map(tipoAsiento);
+    S.filtros = { anio: "2048", mes: "", texto: "", tipo: "", agrupar: false }; S.vista = "asientos"; render(); await w();
+    r.todos = document.querySelectorAll("[data-asiento]").length;
+    document.querySelector("#f-tipo").value = "centralizacion"; document.querySelector('[data-form="filtros"]').dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); await w();
+    r.centr = document.querySelectorAll("[data-asiento]").length; r.opciones = [...document.querySelectorAll("#f-tipo option")].map((o) => o.textContent);
+    document.querySelector("#f-tipo").value = ""; document.querySelector("#f-agrupar").checked = true; document.querySelector('[data-form="filtros"]').dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); await w();
+    r.grupos = [...document.querySelectorAll("tr.titulo td")].map((x) => x.textContent.replace(/\s+/g, " ").trim());
+    S.lista = sl; S.filtros = sfl; ir("inicio");
+    return r;
+  });
+  igual("los asientos se clasifican por tipo según su glosa", fas.tipos, ["centralizacion", "cobros_pagos", "impuestos", "centralizacion", "costos", "remuneraciones", "otros", "apertura_cierre", "impuestos"]);
+  igual("la lista de asientos se filtra por tipo y las opciones traen su cantidad", [fas.todos, fas.centr, fas.opciones[0], fas.opciones[1]], [9, 2, "Todos (9)", "Centralización de compras y ventas (2)"]);
+  igual("agrupar por mes pone un título por mes con su cantidad y total", fas.grupos, ["Enero 2048 · 4 asientos · $14.000", "Febrero 2048 · 5 asientos · $31.000"]);
+
   console.log("F29 declarado: registrar el pago en el libro de caja y F29 sin pago");
   const pg = await page.evaluate(async () => {
     const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), r = {};
