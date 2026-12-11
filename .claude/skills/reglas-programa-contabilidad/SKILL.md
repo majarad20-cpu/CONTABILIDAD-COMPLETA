@@ -19,6 +19,9 @@ Sistema contable chileno en un solo archivo HTML con JavaScript puro: `artefacto
 - Si el usuario dice que los cambios los revisará después, dejar todo guardado y listar al final lo que debe revisar.
 - El usuario es contador: responder en español, claro y directo, con cifras comprobadas. Si el usuario dice "dame acceso al programa", abrir el artefacto con `Artifact open`.
 
+## Decisiones vigentes
+- **Vinculación de asientos a su módulo: pendiente para enero de 2027.** El dueño decidió que todo asiento generado por un módulo guarde su origen y que los módulos revisen duplicados, pero **solo desde la contabilidad de enero de 2027**; lo anterior queda tal cual (sin vincular ni cambiar). Diseño y alcance en `PENDIENTES.md`. Hasta entonces, **no crear asientos recurrentes (depreciación, remuneraciones, Previred, pago del F29) a mano o por script**: usar el módulo, o revisar antes que el mes no tenga ya su asiento; en noviembre de 2026 un asiento hecho a mano duplicó la depreciación de Arellano.
+
 ## Flujo por cada cambio de código
 1. Editar `artefacto/contabilidad.html` y subir `VERSION`.
 2. Lint y pruebas (`tests/artefacto/probar.js`, arnés Playwright); añadir pruebas del cambio.
