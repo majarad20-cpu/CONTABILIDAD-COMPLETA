@@ -1771,6 +1771,56 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   ok("Declaración y pago ofrece proponer el asiento y lo abre en el editor con la glosa y el folio", pf.panel && pf.editor[0] === "editor" && pf.editor[1] === "PAGO F29 MARZO 2049 - N°555" && pf.editor[2] >= 3, JSON.stringify(pf.editor));
   ok("al guardar el asiento el F29 queda pagado, con su asiento, y vuelve a Declaración y pago", pf.guardado[0] && pf.guardado[1] === "2049-04-20" && pf.guardado[2] === 42000 && pf.guardado[3] && pf.guardado[4] === "f29" && pf.pagado, JSON.stringify(pf));
 
+  console.log("Asientos del mes: propuesta y creación");
+  const asm = await page.evaluate(async () => { const r = {}; try {
+    const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id, su = S.utm, sl = S.lista, sr = S.rcv;
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", ejercicio: 2051, inicio_actividades: "2051-01-01", tasa_ppm: 1, tributarias: { ...(e0.tributarias || {}), remanente_iva: id("1.1.03"), cm_remanente: id("4.2.02"), compras_neto: id("1.1.11"), clientes: id("1.1.04"), proveedores: id("2.1.01"), iva_credito: id("1.1.09"), iva_debito: id("2.1.10"), banco_cobros: id("1.1.02"), costo_ventas: id("5.1.01"), ppm_activo: id("1.1.10"), ppm_por_pagar: id("2.1.11") } }); await w(250);
+    const asi = (fecha, glosa, lin) => ({ id: "am" + Math.random().toString(36).slice(2), numero: 1, fecha, glosa, lineas: lin, total: 0, apertura: false, cierre: false, creado: 1 });
+    const base = [asi("2051-04-30", "REMANENTE ANTERIOR", [{ cuenta: id("1.1.03"), debe: 500000, haber: 0 }, { cuenta: id("4.2.02"), debe: 0, haber: 500000 }]),
+      asi("2051-05-31", "CENTRALIZACIÓN COMPRAS MAYO 2051", [{ cuenta: id("1.1.11"), debe: 1000000, haber: 0 }, { cuenta: id("1.1.09"), debe: 190000, haber: 0 }, { cuenta: id("2.1.01"), debe: 0, haber: 1190000 }]),
+      asi("2051-05-31", "CENTRALIZACIÓN VENTAS MAYO 2051", [{ cuenta: id("1.1.04"), debe: 2380000, haber: 0 }, { cuenta: id("2.1.10"), debe: 0, haber: 380000 }, { cuenta: id("4.1.01"), debe: 0, haber: 2000000 }])];
+    S.lista = base; S.utm = { ...S.utm, "2051-05": 70000, "2051-06": 70350 };
+    S.rcv = [{ id: "amv", registro: "VENTA", periodo: "2051-05", tipo_doc: 33, folio: "1", fecha: "2051-05-10", rut: "76.222.222-2", razon_social: "C", neto: 2000000, exento: 0, iva: 380000, otros_impuestos: 0, iva_no_recuperable: 0, total: 2380000, cantidad: 1, asiento: "", cuenta: "" }];
+    const P = propuestasAsientosMes("2051-05"), por = (k) => P.find((x) => x.k === k);
+    r.montos = ["cobro", "pago", "cm", "ivacred", "ivadeb", "costo"].map((k) => [k, por(k).estado, por(k).monto]);
+    r.ppm = [por("ppm").estado, por("ppm").monto === ppmDelMes("2051-05") && por("ppm").monto > 0];
+    S.lista = [...base, asi("2051-05-31", "COBRO DE CLIENTES MAYO 2051", [{ cuenta: id("1.1.02"), debe: 2380000, haber: 0 }, { cuenta: id("1.1.04"), debe: 0, haber: 2380000 }])];
+    r.registrado = propuestasAsientosMes("2051-05").find((x) => x.k === "cobro").estado;
+    S.utm = su; S.utm = { ...su, "2051-05": 70000 };
+    const sinUtm = propuestasAsientosMes("2051-05").find((x) => x.k === "cm"); r.sinUtm = [sinUtm.estado, sinUtm.falta];
+    S.utm = { ...su, "2051-05": 70000, "2051-06": 70350 }; S.lista = base;
+    S.vista = "asientosmes"; S.amPeriodo = "2051-05"; S.amPeriodoEid = S.eid; render(); await w();
+    r.filas = document.querySelectorAll('[id^="am-sel-"]').length;
+    document.querySelector("#am-monto-pago").value = "1.000.000";
+    r.editor = (document.querySelector('[data-n="am-editor"][data-id="cobro"]').click(), await w(), [S.vista, S.edit?.glosa, S.edit?.lineas.length]);
+    S.vista = "asientosmes"; S.lista = base; render(); await w();
+    document.querySelector("#am-monto-pago").value = "1.000.000"; document.querySelector("#am-sel-costo").checked = false;
+    document.querySelector('[data-n="am-crear"]').click(); await w(600);
+    const nuevos = S.lista.filter((a) => a.fecha === "2051-05-31" && !/CENTRALIZACI/.test(a.glosa) && a.glosa !== "REMANENTE ANTERIOR");
+    const L = (a) => a.lineas.map((l) => [S.porId.get(l.cuenta).codigo, l.debe, l.haber]);
+    r.creados = nuevos.map((a) => a.glosa).sort();
+    r.cobro = L(nuevos.find((a) => /^COBRO/.test(a.glosa)) || { lineas: [] }); r.pago = L(nuevos.find((a) => /^PAGO/.test(a.glosa)) || { lineas: [] });
+    for (const a of nuevos) await S.almacen.del(`empresas/${S.eid}/asientos/${a.id}`);
+    await BD.setEmpresa(S.eid, e0); await w(300); S.utm = su; S.lista = sl; S.rcv = sr; ir("inicio");
+    return r; } catch (e) { r.err = e.message + " | " + document.querySelector("main").innerText.slice(0, 500); return r; } });
+  igual("los asientos del mes proponen cobro, pago, ajustes de IVA, corrección monetaria y costo con los saldos del mes", asm.montos, [["cobro", "propuesta", 2380000], ["pago", "propuesta", 1190000], ["cm", "propuesta", 2299], ["ivacred", "propuesta", 190000], ["ivadeb", "propuesta", 380000], ["costo", "propuesta", 1000000]]);
+  igual("la provisión de PPM sale del F29 del mes", asm.ppm, ["propuesta", true]);
+  igual("un asiento ya hecho en el mes se marca como registrado y sin UTM se pide el valor", [asm.registrado, asm.sinUtm], ["registrado", ["falta", ["2051-06"]]]);
+  igual("la pantalla ofrece las propuestas y «Ver en el editor» abre el asiento con su glosa", [asm.filas >= 6, asm.editor], [true, ["editor", "COBRO DE CLIENTES MAYO 2051", 2]]);
+  igual("crear los seleccionados guarda un asiento por cada uno (sin el desmarcado) y respeta el monto editado", [asm.creados, asm.cobro, asm.pago], [["AJUSTE IVA CREDITO FISCAL MAYO 2051", "AJUSTE IVA DEBITO FISCAL MAYO 2051", "C. MONETARIA REMANENTE IVA CF MAYO 2051", "COBRO DE CLIENTES MAYO 2051", "PAGO DE PROVEEDORES MAYO 2051", "PROVISION PPM MAYO 2051"], [["1.1.02", 2380000, 0], ["1.1.04", 0, 2380000]], [["2.1.01", 1000000, 0], ["1.1.02", 0, 1000000]]]);
+
+  const pm = await page.evaluate(async () => {
+    const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), sb = S.f29Borradores, sl = S.lista, r = {};
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", tasa_ppm: null }); await w(250);
+    S.lista = []; S.f29Borradores = [];
+    const p1 = propuestasAsientosMes("2050-05").find((x) => x.k === "ppm"); r.sinTasa = [p1.estado, /Falta la tasa de PPM/.test(p1.detalle)];
+    S.f29Borradores = [{ id: "2050-04", codigos: {}, entradas: { tasa_ppm: 0.25 } }, { id: "2050-03", codigos: {}, entradas: { tasa_ppm: 1 } }];
+    r.usual = [tasaPpmUsual("2050-05"), tasaPpmUsual("2050-04"), ppmInfo("2050-05").tasa];
+    await BD.setEmpresa(S.eid, e0); await w(250); S.f29Borradores = sb; S.lista = sl;
+    return r;
+  });
+  igual("sin tasa de PPM la provisión pide el dato; con borradores anteriores usa la tasa del último", [pm.sinTasa, pm.usual], [["falta", true], [0.25, 1, 0.25]]);
+
   console.log("F29 declarado: registrar el pago en el libro de caja y F29 sin pago");
   const pg = await page.evaluate(async () => {
     const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), r = {};
