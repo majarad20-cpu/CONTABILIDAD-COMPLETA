@@ -134,6 +134,10 @@ ul.cierre { list-style: none; margin: 8px 0; padding: 0; }
 ul.cierre li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 4px 0; }
 ul.cierre li.ok .marca { color: var(--ok-fg); font-weight: 700; }
 ul.cierre li.falta .marca { color: var(--warn-fg); font-weight: 700; }
+ul.cierre.pasos li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+ul.cierre.pasos li .btn { margin-left: auto; }
+.progreso { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
+.progreso span { display: block; height: 100%; background: var(--accent); }
 .campo-largo { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .campo-largo textarea { width: 100%; resize: vertical; }
 .pagar-caja { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; border: 2px solid var(--accent); background: var(--accent-soft); }
@@ -424,7 +428,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.15.0";
+const VERSION = "2.16.0";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -701,7 +705,7 @@ function movimientosPorCuenta() {
 const SECCIONES_SIMPLE = [
   [null, [["inicio", "Inicio"], ["panel", "Panel de clientes"]]],
   ["Libros", [["caja", "Libro de caja e ingresos y egresos"]]],
-  ["Tributario", [["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"]]],
+  ["Tributario", [["cierremes", "Cierre del mes"], ["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"]]],
   ["Gestión", [["rrhh", "Personal y remuneraciones"], ["activos", "Activo fijo"]]],
   ["Informes", [["resumen", "Resumen ejecutivo"]]],
   ["Comercial", [["cotizador", "Cotizaciones"], ["tarifario", "Tarifario y datos"]]],
@@ -709,7 +713,7 @@ const SECCIONES_SIMPLE = [
 ];
 const SECCIONES = [
   [null, [["inicio", "Inicio"], ["panel", "Panel de clientes"]]],
-  ["Registro", [["nuevo", "+ Nuevo asiento"], ["asientosmes", "Asientos del mes"], ["asientos", "Asientos"], ["cuentas", "Plan de cuentas"]]],
+  ["Registro", [["nuevo", "+ Nuevo asiento"], ["cierremes", "Cierre del mes"], ["asientosmes", "Asientos del mes"], ["asientos", "Asientos"], ["cuentas", "Plan de cuentas"]]],
   ["Tributario", [["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"], ["tributarias", "Cuentas tributarias"]]],
   ["Gestión", [["rrhh", "Personal y remuneraciones"], ["activos", "Activo fijo"]]],
   ["Libros", [["diario", "Libro Diario"], ["mayor", "Libro Mayor"]]],
@@ -794,7 +798,7 @@ function render() {
   else html = ({ inicio: vistaInicio, asientos: vistaAsientos, editor: vistaEditor, cuentas: vistaCuentas, diario: vistaDiario, mayor: vistaMayor,
     ocho: vistaOcho, resultados: vistaResultados, general: vistaGeneral, empresa: vistaEmpresa, empresas: vistaEmpresas,
     periodos: vistaPeriodos, cierre: vistaCierre, apertura: vistaApertura, contador: vistaContador, cotizador: vistaCotizador, tarifario: vistaTarifario, apariencia: vistaApariencia, resumen: vistaResumen, caja: vistaCaja, panel: vistaPanel, revisor: vistaRevisor, bitacora: vistaBitacora,
-    asientosmes: vistaAsientosMes, rcv: vistaRcv, tributarias: vistaTributarias, f29: vistaF29, sueldos: vistaSueldos, honorarios: vistaHonorarios,
+    cierremes: vistaCierreMes, asientosmes: vistaAsientosMes, rcv: vistaRcv, tributarias: vistaTributarias, f29: vistaF29, sueldos: vistaSueldos, honorarios: vistaHonorarios,
     rrhh: vistaRrhh, activos: vistaActivos, renta: vistaRenta, dj: vistaDj }[S.vista] || vistaInicio)();
   const banner = !S.almacen.enLinea
     ? `<div class="aviso">Esta copia no está conectada con Claude: puedes probarla, pero los cambios se pierden al cerrar. Ábrela como artefacto en claude.ai para guardar.</div>`
@@ -4539,6 +4543,71 @@ async function guardarUtmsAsientosMes() {
     for (const c of campos) { if (!c.value.trim()) continue; const v = parseMonto(c.value); if (Number.isNaN(v)) throw new ErrorRcv(`UTM inválida: «${c.value}».`); await guardarUtm(c.dataset.periodo, v); }
     render(); aviso("UTM guardada.");
   }, "No se pudo guardar la UTM");
+}
+
+/* ------------------------------------------------------------------ cierre del mes guiado */
+/* Lista de pasos del mes, en el orden de trabajo, con lo hecho, lo que falta y a dónde ir para resolverlo. */
+function periodoCierreMes() {
+  if (!S.cmPeriodo || S.cmPeriodoEid !== S.eid) { S.cmPeriodo = S.rcvPeriodo && S.rcvPeriodoEid === S.eid ? S.rcvPeriodo : periodoRcvInicial(); S.cmPeriodoEid = S.eid; }
+  return S.cmPeriodo;
+}
+function pasosCierreMes(periodo) {
+  const simp = esSimplificada(), fin = ultimoDia(periodo), sig = periodoSiguiente(periodo), mr = mesRcv(periodo), b = borradorF29(periodo), pasos = [];
+  const hay = (re) => S.lista.some((a) => a.fecha.startsWith(periodo) && re.test(String(a.glosa).toUpperCase()));
+  const paso = (id, titulo, ok, detalle, ir, accion, vence = "") => pasos.push({ id, titulo, ok: !!ok, detalle, ir, accion, vence });
+  for (const [reg, nombre, sin, tab] of [["COMPRA", "compras", mr.sin_compras, "compras"], ["VENTA", "ventas", mr.sin_ventas, "ventas"]]) {
+    const d = docsPeriodo(periodo, reg), ac = cargaAceptada(periodo, reg);
+    paso(`rcv_${nombre}`, `RCV de ${nombre} cargado y aceptado`, ac, ac ? `Aceptado el ${fmtFecha(ac.fecha)}${d.length ? ` · ${d.length} documento(s)` : " · sin movimiento"}` : d.length ? `${d.length} documento(s) cargado(s), sin aceptar` : sin ? "Marcado sin movimiento: falta aceptar el mes" : "Todavía no hay documentos cargados",
+      `rcv:${d.length ? tab : "cargar"}:${periodo}`, d.length ? "Revisar y aceptar" : "Cargar el RCV");
+  }
+  if (simp) {
+    const llevado = S.caja.some((x) => x.origen === "rcv_resumen" && String(x.ref || "").includes(periodo));
+    paso("libro", "RCV llevado al libro de caja", llevado, llevado ? "El libro de caja ya trae las líneas del RCV del mes" : "Las líneas del RCV aún no están en el libro de caja", `rcv:cargar:${periodo}`, "Llevar al libro de caja");
+  } else {
+    const docs = docsPeriodo(periodo), pend = docs.filter(pendiente).length;
+    paso("central", "Centralización de compras y ventas", docs.length > 0 && !pend, !docs.length ? "No hay documentos que centralizar" : pend ? `${pend} de ${docs.length} documento(s) por centralizar` : "Todos los documentos están centralizados", `rcv:${docsPeriodo(periodo, "COMPRA").some(pendiente) ? "compras" : "ventas"}:${periodo}`, "Centralizar");
+    const prop = propuestasAsientosMes(periodo), faltan = prop.filter((p) => p.estado === "propuesta" || p.estado === "falta" || p.estado === "error");
+    paso("mes", "Asientos del mes (cobros, pagos, IVA, PPM y costo)", !faltan.length, faltan.length ? `Falta: ${faltan.map((p) => p.titulo.toLowerCase()).join(", ")}` : "Los asientos que se repiten cada mes están registrados", `asientosmes::${periodo}`, "Ver asientos del mes");
+    if (S.activos.length) paso("dep", "Depreciación del activo fijo", hay(/DEPRECIACI/), hay(/DEPRECIACI/) ? "Depreciación del mes registrada" : "Falta el asiento de depreciación del mes", `activos::${periodo}`, "Ir a Activo fijo");
+    if (S.trabajadores.length) {
+      paso("rem", "Remuneraciones del mes", hay(/REMUNERACIONES|SUELDO/), hay(/REMUNERACIONES|SUELDO/) ? "Asiento de remuneraciones registrado" : "Falta el asiento de remuneraciones", `rrhh:liquidaciones:${periodo}`, "Ir a Personal");
+      const pv = S.previred.find((x) => x.id === periodo);
+      paso("previred", "Previred pagado", pv, pv ? `Pagado el ${fmtFecha(pv.fecha_pago)}` : "Sin pago registrado", `rrhh:libro:${periodo}`, "Registrar el pago", `${sig}-13`);
+    }
+  }
+  const montos = b ? montosPagoF29(b) : null;
+  paso("f29", "Borrador del F29 guardado", b, b ? `Guardado el ${b.guardado_en ? fmtFecha(b.guardado_en.slice(0, 10)) : "—"} · total a pagar $${clp(montos.total)}` : "Falta calcular y guardar el borrador", `f29:mes:${periodo}`, "Ir al borrador");
+  if (b && (b.comparacion || []).length) {
+    const dif = b.comparacion.filter(([, r, k]) => r !== k);
+    paso("cuadre", "El F29 cuadra con la contabilidad", !dif.length, dif.length ? `Difiere: ${dif.map(([c, r, k]) => `${c} (RCV $${clp(r)} / contabilidad $${clp(k)})`).join("; ")}` : "Los totales del RCV y de la contabilidad coinciden", `f29:mes:${periodo}`, "Revisar el cuadre");
+  }
+  paso("f29_dec", "F29 declarado en el SII", b?.declarado, b?.declarado ? `Declarado${b.fecha_declaracion ? ` el ${fmtFecha(b.fecha_declaracion)}` : ""}${b.folio_sii ? ` · folio ${b.folio_sii}` : ""}` : "Falta marcarlo como declarado con su folio", `f29:estado:${periodo}`, "Declaración y pago", `${sig}-20`);
+  if (b && montos.total) {
+    const pagado = simp ? pagosRegistradosF29(periodo).length > 0 : !!(b.pago_asiento && S.lista.some((x) => x.id === b.pago_asiento));
+    paso("f29_pago", "F29 pagado", pagado, pagado ? "Pago registrado" : `Falta registrar el pago de $${clp(montos.total)}`, `f29:estado:${periodo}`, "Registrar el pago", `${sig}-20`);
+  }
+  paso("cerrado", "Mes cerrado", mesCerrado(fin), mesCerrado(fin) ? "El mes está cerrado: no admite cambios" : "Cuando todo esté listo, cierra el mes para que no se modifique", "periodos::", "Cierre de meses");
+  return pasos;
+}
+function vistaCierreMes() {
+  const periodo = periodoCierreMes(), pasos = pasosCierreMes(periodo), hechos = pasos.filter((p) => p.ok).length, sig = pasos.find((p) => !p.ok), hoyS = hoy();
+  const boton = (p, clase = "btn enlace") => `<button class="${clase}" type="button" data-ir-paso="${p.ir}">${esc(p.accion)}</button>`;
+  return `${cabecera("Cierre del mes", "")}
+  <div class="barra"><label>Mes<input type="month" id="cm-periodo" value="${periodo}"></label></div>
+  <section class="caja"><h2>${esc(mesCap(periodo))}: ${hechos} de ${pasos.length} pasos listos</h2>
+    <div class="progreso" role="progressbar" aria-valuemin="0" aria-valuemax="${pasos.length}" aria-valuenow="${hechos}"><span style="width:${Math.round(100 * hechos / pasos.length)}%"></span></div>
+    ${sig ? `<p><strong>Siguiente paso:</strong> ${esc(sig.titulo)}. ${esc(sig.detalle)}. ${boton(sig, "btn")}</p>` : `<p class="ayuda"><strong>Todo listo.</strong> ${esc(mesCap(periodo))} quedó al día y cerrado.</p>`}
+  </section>
+  <ul class="cierre pasos">${pasos.map((p) => `<li class="${p.ok ? "ok" : "falta"}"><span class="marca" aria-hidden="true">${p.ok ? "✓" : "○"}</span>
+    <span><strong>${esc(p.titulo)}</strong><br><small class="ayuda">${esc(p.detalle)}${!p.ok && p.vence ? ` · vence el ${fmtFecha(p.vence)}${hoyS > p.vence ? " (vencido)" : ""}` : ""}</small></span>
+    ${p.ok ? "" : boton(p)}</li>`).join("")}</ul>`;
+}
+function irPasoCierre(spec) {
+  const [vista, tab, per] = spec.split(":"), periodo = per || periodoCierreMes();
+  S.rcvPeriodo = periodo; S.rcvPeriodoEid = S.eid; S.amPeriodo = periodo; S.amPeriodoEid = S.eid; S.afPeriodo = periodo; S.afPeriodoEid = S.eid; S.liqPeriodo = periodo; S.liqPeriodoEid = S.eid;
+  if (vista === "f29") { const p = parametrosF29(); if (p.periodo !== periodo) { p.periodo = periodo; p.manual = null; p.completo = null; } }
+  if (tab) S.pestana[vista] = tab;
+  ir(vista);
 }
 
 /* Pago del F29 en el libro de caja (contabilidad simplificada): se ofrece al declararlo; si el total a pagar es $0 (remanente de crédito fiscal, mes sin ventas) no hay pago que registrar. */
@@ -8928,9 +8997,10 @@ function cambiarEmpresa(id) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("[data-ir],[data-accion],[data-asiento],[data-cuenta],[data-empresa],[data-editar-doc],[data-nuevo-doc],[data-centralizar],[data-pestana],[data-ver-f29],[data-ir-mes],[data-editar-boleta-hist],[data-ir-rcv]");
+  const t = ev.target.closest("[data-ir],[data-accion],[data-asiento],[data-cuenta],[data-empresa],[data-editar-doc],[data-nuevo-doc],[data-centralizar],[data-pestana],[data-ver-f29],[data-ir-mes],[data-editar-boleta-hist],[data-ir-rcv],[data-ir-paso]");
   if (!t || t.disabled) return;
   if (t.dataset.ir) { ev.preventDefault(); ir(t.dataset.ir); return; }
+  if (t.dataset.irPaso) { irPasoCierre(t.dataset.irPaso); return; }
   if (t.dataset.asiento) { abrirEditor(t.dataset.asiento); return; }
   if (t.dataset.cuenta) {
     if (!S.puedeEscribir) return;
@@ -9128,6 +9198,7 @@ document.addEventListener("change", (ev) => {
   if (ev.target.id === "vinc-asiento" && S.vincular) { S.vincular.asiento = ev.target.value; render(); }
   for (const m of ["f29", "sueldos", "honorarios", "rcv", "prvd"]) if (ev.target.id === `hist-${m}-anio`) { S.historialAnio[m] = ev.target.value; S.confirmar = null; render(); }
   if (ev.target.id === "rem-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { S.remPeriodo = ev.target.value; S.boletaEdit = null; S.socioEdit = null; render(); }
+  if (ev.target.id === "cm-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { S.cmPeriodo = ev.target.value; S.cmPeriodoEid = S.eid; render(); return; }
   if (ev.target.id === "am-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { S.amPeriodo = ev.target.value; S.amPeriodoEid = S.eid; render(); return; }
   if (ev.target.id === "f29-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { const p = parametrosF29(); p.periodo = ev.target.value; p.manual = null; p.completo = null; render(); }
 });
