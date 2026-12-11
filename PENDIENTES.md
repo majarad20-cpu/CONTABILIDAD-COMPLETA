@@ -4,6 +4,18 @@ Lista viva de lo que falta por hacer. Se actualiza junto con cada versión del a
 
 ## Prioridad alta
 
+### Vincular cada asiento a su módulo, desde enero de 2027 (decisión del dueño, diciembre de 2026)
+Para evitar duplicados (en noviembre de 2026 Arellano quedó con dos asientos de depreciación: uno hecho a mano y otro del módulo de Activo fijo, que no sabía del primero), todo asiento generado por un módulo debe guardar su origen y los módulos deben revisarlo antes de proponer otro.
+
+- **Desde cuándo:** la contabilidad de **enero de 2027** (año nuevo). Lo retroactivo (hasta diciembre de 2026) **queda tal cual**: sin origen, sin advertencias y sin vincular los asientos antiguos. La fecha de inicio será una constante en el programa (`2027-01`) para poder cambiarla en una línea.
+- **Qué hacer:**
+  1. Cada asiento creado por un módulo (centralizaciones, cobros y pagos, ajustes de IVA, corrección monetaria, provisión de PPM, costo de ventas, depreciación, remuneraciones, Previred, pago del F29) guarda un `origen` con módulo, clave y período, por ejemplo «depreciación · 2027-01».
+  2. Los módulos y «Asientos del mes» revisan ese origen antes de proponer: si ya existe, lo muestran como registrado.
+  3. **Advertencia, no bloqueo:** si se va a guardar un asiento con el mismo origen y mes, o uno manual cuya glosa dice «DEPRECIACIÓN», «PAGO F29» o similar y ya existe, avisar y preguntar «Crear igual».
+  4. En la lista de Asientos, etiqueta de origen y filtro (los manuales quedan como «manual»).
+- **Fuera de alcance:** vincular los asientos de antes de 2027, y cambiar montos o cuentas existentes.
+- **Pruebas:** que un asiento duplicado avise, que «Crear igual» lo permita, que antes de 2027 no avise nada y que borrar un asiento libere su origen.
+
 ### Migración inteligente desde Excel (completa y simplificada)
 El dueño del proyecto tiene contabilidades completas y simplificadas llevadas en Excel y quiere traerlas al sistema.
 
