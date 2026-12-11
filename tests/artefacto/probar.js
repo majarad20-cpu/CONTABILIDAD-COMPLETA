@@ -1821,6 +1821,44 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   });
   igual("sin tasa de PPM la provisión pide el dato; con borradores anteriores usa la tasa del último", [pm.sinTasa, pm.usual], [["falta", true], [0.25, 1, 0.25]]);
 
+  console.log("Cierre del mes guiado");
+  const cmo = await page.evaluate(async () => {
+    const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id, sl = S.lista, sr = S.rcv, sb = S.f29Borradores, sa = S.activos, st = S.trabajadores, sp = S.previred;
+    const per = "2052-03", acep = { fecha: "2052-04-01", n: 1, total: 119000 };
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", ejercicio: 2052, inicio_actividades: "2052-01-01", rcv_aceptado: { [per]: { COMPRA: acep, VENTA: acep } }, tributarias: { ...(e0.tributarias || {}), clientes: id("1.1.04"), proveedores: id("2.1.01"), iva_credito: id("1.1.09"), iva_debito: id("2.1.10"), remanente_iva: id("1.1.03"), cm_remanente: id("4.2.02"), compras_neto: id("1.1.11"), banco_cobros: id("1.1.02"), costo_ventas: id("5.1.01"), ppm_activo: id("1.1.10"), ppm_por_pagar: id("2.1.11") } }); await w(250);
+    const asi = (idd, glosa, lin) => ({ id: idd, numero: 1, fecha: "2052-03-31", glosa, lineas: lin, total: 0, apertura: false, cierre: false, creado: 1 });
+    S.lista = [asi("cx1", "CENTRALIZACIÓN COMPRAS MARZO 2052", [{ cuenta: id("1.1.11"), debe: 100000, haber: 0 }, { cuenta: id("1.1.09"), debe: 19000, haber: 0 }, { cuenta: id("2.1.01"), debe: 0, haber: 119000 }]), asi("cx2", "CENTRALIZACIÓN VENTAS MARZO 2052", [{ cuenta: id("1.1.04"), debe: 119000, haber: 0 }, { cuenta: id("2.1.10"), debe: 0, haber: 19000 }, { cuenta: id("4.1.01"), debe: 0, haber: 100000 }])];
+    const doc = (reg, asiento) => ({ id: "cm" + reg, registro: reg, periodo: per, tipo_doc: 33, folio: "1", fecha: "2052-03-10", rut: "76.222.222-2", razon_social: "X", neto: 100000, exento: 0, iva: 19000, otros_impuestos: 0, iva_no_recuperable: 0, total: 119000, cantidad: 1, asiento, cuenta: "" });
+    S.rcv = [doc("COMPRA", "cx1"), doc("VENTA", "cx2")]; S.f29Borradores = []; S.activos = []; S.trabajadores = []; S.previred = [];
+    const idsOk = (p) => p.map((x) => [x.id, x.ok]);
+    r.a = idsOk(pasosCierreMes(per));
+    S.f29Borradores = [{ id: per, declarado: true, folio_sii: "777", fecha_declaracion: "2052-04-18", guardado_en: "2052-04-10T10:00:00Z", entradas: {}, codigos: { "91": 5000, "62": 5000 }, comparacion: [["IVA débito", 19000, 19000], ["IVA crédito", 19000, 18000]] }];
+    r.b = idsOk(pasosCierreMes(per));
+    S.f29Borradores = [{ ...S.f29Borradores[0], pagado: true, pago_asiento: "cx1", comparacion: [] }];
+    r.c = idsOk(pasosCierreMes(per)).filter(([k]) => ["f29_dec", "f29_pago", "cuadre"].includes(k));
+    S.activos = [{ id: "ac1" }]; S.trabajadores = [{ id: "t1" }]; r.d = pasosCierreMes(per).map((x) => x.id).filter((k) => ["dep", "rem", "previred"].includes(k));
+    S.activos = []; S.trabajadores = []; S.f29Borradores = [];
+    S.vista = "cierremes"; S.cmPeriodo = per; S.cmPeriodoEid = S.eid; render(); await w();
+    const txt = document.querySelector("main").innerText.replace(/\s+/g, " ");
+    r.vista = [/pasos listos/.test(txt), /Siguiente paso/.test(txt), document.querySelectorAll("ul.pasos li").length];
+    document.querySelector('[data-ir-paso^="f29:estado"]')?.click(); await w();
+    r.nav = [S.vista, S.pestana.f29, parametrosF29().periodo];
+    S.vista = "cierremes"; render(); await w(); document.querySelector('[data-ir-paso^="asientosmes"]').click(); await w();
+    r.nav2 = [S.vista, S.amPeriodo];
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "simplificada", ejercicio: 2052, inicio_actividades: "2052-01-01", rcv_aceptado: { [per]: { COMPRA: acep, VENTA: acep } } }); await w(250);
+    r.simp = pasosCierreMes(per).map((x) => x.id);
+    await BD.setEmpresa(S.eid, e0); await w(250); S.lista = sl; S.rcv = sr; S.f29Borradores = sb; S.activos = sa; S.trabajadores = st; S.previred = sp; S.pestana.f29 = "mes"; ir("inicio");
+    return r;
+  });
+  igual("el cierre del mes lista los pasos en orden y marca lo que está hecho", cmo.a.map(([k]) => k), ["rcv_compras", "rcv_ventas", "central", "mes", "f29", "f29_dec", "cerrado"]);
+  igual("con el RCV aceptado y centralizado esos pasos quedan listos y el F29 sin guardar queda pendiente", [cmo.a[0][1], cmo.a[1][1], cmo.a[2][1], cmo.a[4][1], cmo.a[6][1]], [true, true, true, false, false]);
+  igual("con el borrador guardado aparecen el cuadre (que avisa la diferencia), el estado declarado y el pago pendiente", cmo.b.filter(([k]) => ["f29", "cuadre", "f29_dec", "f29_pago"].includes(k)), [["f29", true], ["cuadre", false], ["f29_dec", true], ["f29_pago", false]]);
+  igual("con el pago registrado el F29 queda declarado y pagado", cmo.c, [["f29_dec", true], ["f29_pago", true]]);
+  igual("con activos y personal se suman la depreciación, las remuneraciones y Previred", cmo.d, ["dep", "rem", "previred"]);
+  ok("la pantalla muestra el avance, el siguiente paso y cada paso con su botón", cmo.vista[0] && cmo.vista[1] && cmo.vista[2] === 7, JSON.stringify(cmo.vista));
+  igual("los botones llevan a la pestaña y al mes correctos", [cmo.nav, cmo.nav2], [["f29", "estado", "2052-03"], ["asientosmes", "2052-03"]]);
+  igual("en contabilidad simplificada el cierre lleva el RCV al libro de caja y no pide asientos", cmo.simp, ["rcv_compras", "rcv_ventas", "libro", "f29", "f29_dec", "cerrado"]);
+
   console.log("F29 declarado: registrar el pago en el libro de caja y F29 sin pago");
   const pg = await page.evaluate(async () => {
     const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), r = {};
