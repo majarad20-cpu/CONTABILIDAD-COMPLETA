@@ -437,7 +437,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.20.0";
+const VERSION = "2.20.1";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -711,23 +711,25 @@ function movimientosPorCuenta() {
 }
 
 /* ------------------------------------------------------------------ navegación */
-/* Menú ordenado por ciclo de trabajo: «Mes» reúne lo que se hace cada mes; «Año» lo anual; «Contabilidad» los registros y libros. */
 const SECCIONES_SIMPLE = [
   [null, [["inicio", "Inicio"], ["panel", "Panel de clientes"]]],
-  ["Mes", [["cierremes", "Cierre del mes"], ["rcv", "Compras y ventas (RCV)"], ["caja", "Libro de caja e ingresos y egresos"], ["f29", "Borrador F29"], ["rrhh", "Personal y remuneraciones"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["activos", "Activo fijo"]]],
+  ["Libros", [["caja", "Libro de caja e ingresos y egresos"]]],
+  ["Tributario", [["cierremes", "Cierre del mes"], ["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"]]],
+  ["Gestión", [["rrhh", "Personal y remuneraciones"], ["activos", "Activo fijo"]]],
   ["Informes", [["resumen", "Resumen ejecutivo"]]],
-  ["Año", [["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"]]],
   ["Comercial", [["cotizador", "Cotizaciones"], ["tarifario", "Tarifario y datos"]]],
   ["Administración", [["bitacora", "Bitácora"], ["revisor", "Revisor de datos"], ["empresa", "Datos de la empresa"], ["contador", "Contador y firma"], ["apariencia", "Apariencia"], ["empresas", "Empresas e importación"]]],
 ];
 const SECCIONES = [
   [null, [["inicio", "Inicio"], ["panel", "Panel de clientes"]]],
-  ["Mes", [["cierremes", "Cierre del mes"], ["rcv", "Compras y ventas (RCV)"], ["asientosmes", "Asientos del mes"], ["f29", "Borrador F29"], ["rrhh", "Personal y remuneraciones"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["activos", "Activo fijo"]]],
-  ["Contabilidad", [["nuevo", "+ Nuevo asiento"], ["asientos", "Asientos"], ["cuentas", "Plan de cuentas"], ["diario", "Libro Diario"], ["mayor", "Libro Mayor"]]],
+  ["Registro", [["nuevo", "+ Nuevo asiento"], ["cierremes", "Cierre del mes"], ["asientosmes", "Asientos del mes"], ["asientos", "Asientos"], ["cuentas", "Plan de cuentas"]]],
+  ["Tributario", [["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"], ["tributarias", "Cuentas tributarias"]]],
+  ["Gestión", [["rrhh", "Personal y remuneraciones"], ["activos", "Activo fijo"]]],
+  ["Libros", [["diario", "Libro Diario"], ["mayor", "Libro Mayor"]]],
   ["Informes", [["resumen", "Resumen ejecutivo"], ["ocho", "Balance de 8 columnas"], ["resultados", "Estado de Resultados"], ["general", "Balance General"]]],
-  ["Año", [["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"], ["cierre", "Cierre de ejercicio"], ["apertura", "Apertura de ejercicio"]]],
   ["Comercial", [["cotizador", "Cotizaciones"], ["tarifario", "Tarifario y datos"]]],
-  ["Administración", [["bitacora", "Bitácora"], ["revisor", "Revisor de datos"], ["empresa", "Datos de la empresa"], ["tributarias", "Cuentas tributarias"], ["contador", "Contador y firma"], ["apariencia", "Apariencia"], ["empresas", "Empresas e importación"], ["periodos", "Bloqueo de meses"]]],
+  ["Administración", [["periodos", "Cierre de meses"], ["cierre", "Cierre de ejercicio"], ["apertura", "Apertura de ejercicio"],
+    ["bitacora", "Bitácora"], ["revisor", "Revisor de datos"], ["empresa", "Datos de la empresa"], ["contador", "Contador y firma"], ["apariencia", "Apariencia"], ["empresas", "Empresas e importación"]]],
 ];
 
 const SIN_EMPRESA = ["empresas", "contador", "apariencia", "panel", "cotizador", "tarifario"];
@@ -845,15 +847,6 @@ function vistaSinEmpresa() {
   </div>`;
 }
 
-/* Resumen del cierre del mes en el Inicio: avance y siguiente paso. */
-function panelCierreInicio() {
-  try {
-    const periodo = periodoCierreMes(), pasos = pasosCierreMes(periodo), hechos = pasos.filter((p) => p.ok).length, sig = pasos.find((p) => !p.ok);
-    return `<section class="caja"><h2>Cierre de ${esc(nombrePeriodo(periodo))}: ${hechos} de ${pasos.length} pasos</h2>
-      <div class="progreso" role="progressbar" aria-valuemin="0" aria-valuemax="${pasos.length}" aria-valuenow="${hechos}"><span style="width:${Math.round(100 * hechos / pasos.length)}%"></span></div>
-      ${sig ? `<p><strong>Siguiente paso:</strong> ${esc(sig.titulo)}. ${esc(sig.detalle)}. <button class="btn" type="button" data-ir-paso="${sig.ir}">${esc(sig.accion)}</button> <button class="btn enlace" type="button" data-ir="cierremes">Ver todos los pasos</button></p>` : `<p class="ayuda"><strong>Todo listo.</strong> ${esc(mesCap(periodo))} quedó al día. <button class="btn enlace" type="button" data-ir="cierremes">Ver los pasos</button></p>`}</section>`;
-  } catch (e) { return ""; }
-}
 function vistaInicio() {
   if (esSimplificada()) return vistaInicioSimple();
   const e = empresa();
@@ -863,7 +856,6 @@ function vistaInicio() {
   const delAnio = S.lista.filter((a) => a.fecha.startsWith(anio));
   const ultimos = delAnio.slice(-8).reverse();
   return `${cabecera(`Resumen del ejercicio ${anio}`, e.razon_social)}${avisoRevisor()}
-  ${panelCierreInicio()}
   <div class="tarjetas">
     <div class="tarjeta"><span>Ingresos</span><strong>$${clp(er.ingresos.total)}</strong></div>
     <div class="tarjeta"><span>Gastos</span><strong>$${clp(er.gastos.total)}</strong></div>
@@ -1671,7 +1663,7 @@ function vistaPeriodos() {
     return `<tr><td>${nombre} ${anio}</td><td class="num">${del.length || ""}</td><td class="num">${total ? clp(total) : ""}</td>
       <td>${cer[p] ? `<span class="etiqueta cerrado">Cerrado</span> <small class="ayuda">el ${fmtFecha(cer[p].slice(0, 10))}</small>` : "Abierto"}</td><td>${accion}</td></tr>`;
   }).join("");
-  return `${cabecera("Bloqueo de meses", "")}
+  return `${cabecera("Cierre de meses", "")}
   <p class="ayuda">Cierra los meses ya declarados o con libros impresos. Para crear, modificar o eliminar un asiento de un mes cerrado, el programa pide confirmación y deja constancia del cambio.</p>
   <div class="barra">
     <label>Año<select id="per-anio">${aniosDisponibles(anio).map((y) => `<option ${y === anio ? "selected" : ""}>${y}</option>`).join("")}</select></label>
@@ -2283,7 +2275,7 @@ function propuestaCentralizacion(periodo, registro, todos = false) {
   const nombreRegistro = registro === "COMPRA" ? "compras" : "ventas";
   if (!docs.length) throw new ErrorRcv(`No hay documentos de ${nombreRegistro} pendientes de centralizar en ${nombrePeriodo(periodo)}.`);
   const ct = cuentasTributarias();
-  const cuenta = (k) => { if (!ct[k]) throw new ErrorRcv(`Falta configurar la cuenta «${CONCEPTOS[k][0]}» en Administración → Cuentas tributarias.`); return ct[k]; };
+  const cuenta = (k) => { if (!ct[k]) throw new ErrorRcv(`Falta configurar la cuenta «${CONCEPTOS[k][0]}» en Tributario → Cuentas tributarias.`); return ct[k]; };
   const netos = new Map();
   const sumar = (c, v) => netos.set(c, (netos.get(c) || 0) + v);
   const propia = (d) => (d.cuenta && S.porId.has(d.cuenta) ? d.cuenta : "");
@@ -3149,7 +3141,7 @@ function lineasNetas(netos) {
   const deudoras = orden([...netos.keys()].filter((c) => netos.get(c) > 0)), acreedoras = orden([...netos.keys()].filter((c) => netos.get(c) < 0));
   return [...deudoras.map((c) => ({ cuenta: c, debe: netos.get(c), haber: 0 })), ...acreedoras.map((c) => ({ cuenta: c, debe: 0, haber: -netos.get(c) }))];
 }
-function cuentaConcepto(ct, k) { if (!ct[k]) throw new ErrorRcv(`Falta configurar la cuenta «${CONCEPTOS[k][0]}» en Administración → Cuentas tributarias.`); return ct[k]; }
+function cuentaConcepto(ct, k) { if (!ct[k]) throw new ErrorRcv(`Falta configurar la cuenta «${CONCEPTOS[k][0]}» en Tributario → Cuentas tributarias.`); return ct[k]; }
 
 /* ------------------------------------------------------------------ sueldo empresarial */
 const socioPorId = (id) => S.socios.find((s) => s.id === id);
@@ -4298,7 +4290,7 @@ function vistaF29Estado() {
     <div class="tarjeta"><span>Remanente (77)</span><strong>$${clp(c["77"] || 0)}</strong></div>
     <div class="tarjeta"><span>Estado</span><strong>${b.declarado ? "Declarado" : "Borrador"}</strong></div>
   </div>
-  <p class="ayuda">Guardado el ${b.guardado_en ? fechaHora(b.guardado_en) : "—"}. ${esSimplificada() ? "" : "En contabilidad completa el pago se registra con un asiento (glosa «PAGO F29 …» con el folio) en Contabilidad → Asientos. "}Para ver o editar el cálculo, ve a «Borrador» o al «Historial».</p>
+  <p class="ayuda">Guardado el ${b.guardado_en ? fechaHora(b.guardado_en) : "—"}. ${esSimplificada() ? "" : "En contabilidad completa el pago se registra con un asiento (glosa «PAGO F29 …» con el folio) en Registro → Asientos. "}Para ver o editar el cálculo, ve a «Borrador» o al «Historial».</p>
   ${panelPagoAsientoF29(b, periodo)}
   ${formEstadoF29(b, periodo)}`;
 }
@@ -4609,7 +4601,7 @@ function pasosCierreMes(periodo) {
     const pagado = simp ? pagosRegistradosF29(periodo).length > 0 : !!(b.pago_asiento && S.lista.some((x) => x.id === b.pago_asiento));
     paso("f29_pago", "F29 pagado", pagado, pagado ? "Pago registrado" : `Falta registrar el pago de $${clp(montos.total)}`, `f29:estado:${periodo}`, "Registrar el pago", `${sig}-20`);
   }
-  paso("cerrado", "Mes bloqueado", mesCerrado(fin), mesCerrado(fin) ? "El mes está bloqueado: no admite cambios" : "Cuando todo esté listo, bloquea el mes para que no se modifique", "periodos::", "Bloqueo de meses");
+  paso("cerrado", "Mes cerrado", mesCerrado(fin), mesCerrado(fin) ? "El mes está cerrado: no admite cambios" : "Cuando todo esté listo, cierra el mes para que no se modifique", "periodos::", "Cierre de meses");
   return pasos;
 }
 function vistaCierreMes() {
@@ -8085,7 +8077,7 @@ function vistaDj1879(anio) {
     <tbody>${lista.map((x) => `<tr><td>${esc(x.nombre)}</td><td class="cod">${esc(x.rut)}</td><td class="num">${x.boletas}</td><td class="num">${clp(x.bruto)}</td><td class="num">${clp(x.retencion)}</td><td class="num">${clp(x.liquido)}</td>
       <td>${S.descargas ? `<button class="btn enlace" type="button" data-n="cert-1879" data-id="${esc(x.rut)}">Certificado</button>` : ""}</td></tr>`).join("")}</tbody>
     <tfoot><tr class="total"><td colspan="2">Total</td><td class="num">${sumaDe(lista, "boletas")}</td><td class="num">${clp(sumaDe(lista, "bruto"))}</td><td class="num">${clp(sumaDe(lista, "retencion"))}</td><td class="num">${clp(sumaDe(lista, "liquido"))}</td><td></td></tr></tfoot></table></div>`
-    : `<div class="caja vacio"><p>No hay boletas de honorarios recibidas en ${anio}. Se registran en Mes → Honorarios.</p></div>`}`;
+    : `<div class="caja vacio"><p>No hay boletas de honorarios recibidas en ${anio}. Se registran en Tributario → Honorarios.</p></div>`}`;
 }
 
 function informeDj1887(anio, lista) {
@@ -9824,7 +9816,6 @@ function vistaLibroCajaExcel() {
 function vistaInicioSimple() {
   const e = empresa(), anio = String(e.ejercicio), er = estadoCaja(`${anio}-01-01`, `${anio}-12-31`), caja = saldoCaja(`${anio}-12-31`), ult = cajaDe(anio).slice(-8).reverse();
   return `${cabecera(`Resumen del ejercicio ${anio}`, `${e.razon_social} · Contabilidad simplificada`)}${avisoRevisor()}
-  ${panelCierreInicio()}
   <div class="tarjetas">
     <div class="tarjeta"><span>Ingresos (afectan base)</span><strong>$${clp(er.ingresos.total)}</strong></div>
     <div class="tarjeta"><span>Egresos (afectan base)</span><strong>$${clp(er.gastos.total)}</strong></div>
@@ -11283,7 +11274,7 @@ function vistaResumen() {
   <section class="caja"><h2>Lo que viene: pagos del mes siguiente</h2>
     ${d.f29 ? `${fila("IVA a pagar", "Ventas menos compras del mes", `$${clp(d.f29.iva)}`)}${fila("Pago provisional mensual (PPM)", "Adelanto de su impuesto a la renta", `$${clp(d.f29.ppm)}`)}
       ${d.f29.retenciones ? fila("Retención de honorarios", "", `$${clp(d.f29.retenciones)}`) : ""}${d.f29.unico ? fila("Impuesto único del sueldo", "", `$${clp(d.f29.unico)}`) : ""}
-      ${fila("<strong>Total del F29</strong>", `Vence el 12 de ${d.vence} (el 20 si se declara por internet)`, `<strong>$${clp(d.f29.total)}</strong>`)}` : `<p class="ayuda">No se pudo calcular el F29: configure las cuentas en Administración → Cuentas tributarias.</p>`}
+      ${fila("<strong>Total del F29</strong>", `Vence el 12 de ${d.vence} (el 20 si se declara por internet)`, `<strong>$${clp(d.f29.total)}</strong>`)}` : `<p class="ayuda">No se pudo calcular el F29: configure las cuentas en Tributario → Cuentas tributarias.</p>`}
     ${d.cotizaciones > 0 ? fila("Cotizaciones previsionales por pagar", "AFP, salud y seguro de cesantía", `$${clp(d.cotizaciones)}`) : ""}
     ${d.rem ? fila(`Remuneraciones de ${nm}`, `${d.rem.cantidad} trabajador(es); costo total para la empresa $${clp(d.rem.costo)}`, `$${clp(d.rem.liquido)}`) : ""}</section>
   <section class="caja"><h2>Recomendaciones</h2>${d.sugerencias.map((x) => `<div class="rs-punto"><i style="background:var(--accent)"></i><span>${esc(x)}</span></div>`).join("")}
