@@ -136,6 +136,12 @@ ul.cierre li.ok .marca { color: var(--ok-fg); font-weight: 700; }
 ul.cierre li.falta .marca { color: var(--warn-fg); font-weight: 700; }
 ul.cierre.pasos li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 ul.cierre.pasos li .btn { margin-left: auto; }
+.sem { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.sem-0 { background: var(--ok-fg); }
+.sem-1 { background: #d99a00; }
+.sem-2 { background: var(--neg); }
+.drive-guardar { display: inline-flex; gap: 4px; align-items: center; }
+.drive-guardar select { padding: 6px 8px; }
 .progreso { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 8px 0 12px; }
 .progreso span { display: block; height: 100%; background: var(--accent); }
 .campo-largo { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
@@ -428,7 +434,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.16.0";
+const VERSION = "2.18.0";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -1436,6 +1442,7 @@ function vistaEmpresas() {
   </section>
   ${vistaPrevia}
   ${panelRespaldoTodas()}
+  ${panelDriveInformes()}
   ${panelRestauracion()}
   <form class="caja" data-form="nueva-empresa"><h2>Nueva empresa</h2>${formularioEmpresa(null, true)}
     <div class="acciones"><button class="btn" type="submit">Crear empresa</button></div>
@@ -4086,7 +4093,7 @@ async function aExcel(inf) {
 /* Informe de la pantalla actual (cada vista lo deja en S.informe). */
 async function guardarArchivo(nombre, blob) {
   if (!S.descargas) throw new Error("La descarga de archivos no está disponible en esta vista.");
-  try { await S.descargas.save({ filename: nombre, data: blob }); return true; }
+  try { await S.descargas.save({ filename: nombre, data: blob }); copiaAutomaticaDrive(nombre, blob); return true; }
   catch (err) { if (err?.code === "declined") return false; throw err; }
 }
 function nombreArchivo(inf, ext) { return inf.archivo ? `${inf.archivo}.${ext}` : `${nombreSeguro(empresa()?.razon_social)}_${inf.nombre}.${ext}`; }
@@ -4143,7 +4150,12 @@ function panelFolio() {
 }
 function botonesExportar(csv = true) {
   if (!S.descargas) return "";
-  return `<button class="btn sec" type="button" data-accion="pdf">PDF</button><button class="btn sec" type="button" data-accion="excel">Excel</button>${csv ? `<button class="btn sec" type="button" data-accion="csv">CSV</button>` : ""}`;
+  return `<button class="btn sec" type="button" data-accion="pdf">PDF</button><button class="btn sec" type="button" data-accion="excel">Excel</button>${csv ? `<button class="btn sec" type="button" data-accion="csv">CSV</button>` : ""}${botonDrive(csv)}`;
+}
+/* Guardar el informe de la pantalla directamente en Google Drive (carpeta de la empresa y del año). */
+function botonDrive(csv) {
+  if (!S.mcp) return "";
+  return `<span class="drive-guardar"><select id="dg-formato" aria-label="Formato para guardar en Drive"><option value="pdf">PDF</option><option value="excel">Excel</option>${csv ? '<option value="csv">CSV</option>' : ""}<option value="pdf+excel">PDF y Excel</option></select><button class="btn sec" type="button" data-accion="drive-guardar">Guardar en Drive</button></span>`;
 }
 
 /* ------------------------------------------------------------------ historiales */
@@ -8167,6 +8179,8 @@ document.addEventListener("click", (ev) => {
     case "mg-importar": importarMigracionRcv(); break;
     case "panel-actualizar": cargarCartera(); break;
     case "panel-abrir": cambiarEmpresa(id); ir("inicio"); break;
+    case "panel-cierre": cambiarEmpresa(id); S.cmPeriodo = S.cartera?.periodo || null; S.cmPeriodoEid = id; ir("cierremes"); break;
+    case "panel-filtro": S.panelFiltro = id; render(); break;
     case "panel-presentado": { const e = S.empresas.find((x) => x.id === id), p = S.cartera.periodo; if (!e || !p) break;
       ocupado(async () => { const mapa = { ...(e.f29_presentado || {}) }; if (mapa[p]) delete mapa[p]; else mapa[p] = hoy(); await BD.setEmpresa(id, { ...e, f29_presentado: mapa }); const f = S.cartera.filas.find((x) => x.id === id); if (f) f.f29Presentado = !!mapa[p]; render(); }, "No se pudo actualizar el estado"); break; }
     case "recordatorio-quitar": recordar("recordatorios", recuerdo("recordatorios", []).filter((r) => r.id !== id)); render(); break;
@@ -8917,11 +8931,13 @@ for (const tipo of ["error", "unhandledrejection"]) window.addEventListener(tipo
 /* ------------------------------------------------------------------ eventos */
 function slug() { return (empresa()?.razon_social || "empresa").normalize("NFD").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").toLowerCase(); }
 
+const csvActual = () => S.csv || (S.vista === "cuentas" ? datosCsvCuentas() : null);
+const textoCsv = (csv) => "﻿" + csv.filas.map((f) => f.map((v) => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(";")).join("\r\n");
 async function descargarCsv() {
-  const csv = S.csv || (S.vista === "cuentas" ? datosCsvCuentas() : null);
+  const csv = csvActual();
   if (!csv || !S.descargas) return;
-  const texto = "﻿" + csv.filas.map((f) => f.map((v) => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(";")).join("\r\n");
-  try { await S.descargas.save({ filename: csv.archivo, data: texto }); aviso("CSV descargado."); }
+  const texto = textoCsv(csv);
+  try { await S.descargas.save({ filename: csv.archivo, data: texto }); aviso("CSV descargado."); copiaAutomaticaDrive(csv.archivo, texto); }
   catch (e) { if (e?.code !== "declined") aviso("No se pudo descargar el archivo."); }
 }
 
@@ -9079,6 +9095,7 @@ document.addEventListener("click", (ev) => {
       if (accion === "rcv-rango-csv") descargarCsv(); else exportar(accion === "rcv-rango-pdf" ? "pdf" : "excel"); break; }
     case "pdf": exportar("pdf"); break;
     case "excel": exportar("excel"); break;
+    case "drive-guardar": exportarADrive(); break;
     case "cancelar-folio": S.folioPendiente = false; render(); break;
     case "pdf-asiento": { const a = S.lista.find((x) => x.id === ed.id); if (a) { S.informe = () => informeComprobante(a); exportar("pdf"); } break; }
     case "f22-pedir-eliminar": S.confirmar = "f22"; render(); break;
@@ -10492,23 +10509,40 @@ function estadoF29Cartera(f, hoyF) {
   const plazo = hoyF <= venc ? (dias === 0 ? "vence hoy" : `vence en ${dias} día(s)`) : (dias === 0 ? "último día por internet" : `plazo por internet: ${dias} día(s)`);
   return { clase: claseDias(dias), texto: `${f.f29Guardado ? "Borrador guardado" : "Sin hacer"} · ${plazo}` };
 }
+/* Semáforo de cada cliente: rojo si hay algo vencido, amarillo si hay algo por atender y verde si está al día; deja a la vista los motivos. */
+const NIVELES_SEM = [["Al día", "ok"], ["Atención", "aviso"], ["Urgente", "mal"]];
+function semaforoCliente(f, est) {
+  let nivel = 0; const motivos = [], sube = (n, txt) => { nivel = Math.max(nivel, n); motivos.push(txt); };
+  if (est.clase === "mal") sube(2, `F29 vencido (${est.texto.toLowerCase()})`); else if (est.clase === "aviso") sube(1, `F29: ${est.texto.toLowerCase()}`);
+  if (f.bit?.vencidos) sube(2, `${f.bit.vencidos} pendiente${f.bit.vencidos === 1 ? "" : "s"} vencido${f.bit.vencidos === 1 ? "" : "s"} en la bitácora`);
+  else if (f.bit?.proximos) sube(1, `${f.bit.proximos} pendiente${f.bit.proximos === 1 ? "" : "s"} por vencer esta semana`);
+  if (f.pendContable) sube(1, `${f.pendContable} mes${f.pendContable === 1 ? "" : "es"} sin contabilizar`);
+  if (f.sinRegistrar) sube(1, `${f.sinRegistrar} documento${f.sinRegistrar === 1 ? "" : "s"} sin registrar`);
+  if (f.remFalta) sube(1, "falta liquidar las remuneraciones");
+  return { nivel, etiqueta: NIVELES_SEM[nivel][0], motivos };
+}
 function vistaPanel() {
-  const C = S.cartera, hoyF = hoy(), venc = proximosVencimientos(hoyF), filas = C.filas.map((f) => ({ ...f, est: estadoF29Cartera(f, hoyF) }));
-  const orden = { mal: 0, aviso: 1, ok: 2 }; filas.sort((a, b) => orden[a.est.clase] - orden[b.est.clase] || a.nombre.localeCompare(b.nombre));
-  const sinHacer = filas.filter((f) => !f.f29Presentado).length, vencidos = filas.filter((f) => f.est.clase === "mal").length, docs = filas.reduce((x, f) => x + f.sinRegistrar, 0);
+  const C = S.cartera, hoyF = hoy(), venc = proximosVencimientos(hoyF), filas0 = C.filas.map((f) => { const est = estadoF29Cartera(f, hoyF); return { ...f, est, sem: semaforoCliente(f, est) }; });
+  const filtro = S.panelFiltro || "todos", filas = filas0.filter((f) => filtro === "urgentes" ? f.sem.nivel === 2 : filtro === "alertas" ? f.sem.nivel >= 1 : true);
+  const orden = { mal: 0, aviso: 1, ok: 2 }; filas.sort((a, b) => b.sem.nivel - a.sem.nivel || orden[a.est.clase] - orden[b.est.clase] || a.nombre.localeCompare(b.nombre));
+  const cuenta = (n) => filas0.filter((f) => f.sem.nivel === n).length;
+  const semHtml = C.actualizado ? `<div class="tarjetas"><div class="tarjeta ${cuenta(2) ? "neg" : ""}"><span>● Urgentes</span><strong>${cuenta(2)}</strong></div><div class="tarjeta"><span>● Con atención pendiente</span><strong>${cuenta(1)}</strong></div><div class="tarjeta"><span>● Al día</span><strong>${cuenta(0)}</strong></div></div>
+    <div class="barra" role="group" aria-label="Filtrar clientes">${[["todos", "Todos"], ["alertas", "Con alertas"], ["urgentes", "Solo urgentes"]].map(([k, n]) => `<button class="btn ${filtro === k ? "" : "sec"}" type="button" data-n="panel-filtro" data-id="${k}" aria-pressed="${filtro === k}">${n}</button>`).join("")}</div>` : "";
+  const sinHacer = filas0.filter((f) => !f.f29Presentado).length, vencidos = filas0.filter((f) => f.est.clase === "mal").length, docs = filas0.reduce((x, f) => x + f.sinRegistrar, 0);
   const rec = recuerdo("recordatorios", []);
   return `${cabecera("Panel de clientes", `Todas tus empresas · hoy ${fmtFecha(hoyF)}`)}
   <p class="ayuda">Resumen del estado de cada empresa respecto del F29 de ${C.periodo ? nombrePeriodo(C.periodo) : nombrePeriodo(mesesAtras(hoyF.slice(0, 7), 1))} y de sus registros. Los datos se leen al pulsar «Actualizar» (puede tardar si hay muchas empresas). Las fechas límite son referenciales: confírmalas en el calendario del SII.</p>
   <div class="barra"><button class="btn" type="button" data-n="panel-actualizar" ${C.cargando ? "disabled" : ""}>${C.cargando ? "Leyendo empresas…" : C.actualizado ? "Actualizar" : "Cargar el estado de mis clientes"}</button>${C.actualizado ? `<span class="sub">Actualizado ${new Date(C.actualizado).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}</span>` : ""}</div>
-  ${C.actualizado ? `<div class="tarjetas"><div class="tarjeta"><span>Clientes</span><strong>${filas.length}</strong></div><div class="tarjeta ${sinHacer ? "" : ""}"><span>F29 por presentar</span><strong>${sinHacer}</strong></div>
+  ${semHtml}
+  ${C.actualizado ? `<div class="tarjetas"><div class="tarjeta"><span>Clientes</span><strong>${filas0.length}</strong></div><div class="tarjeta ${sinHacer ? "" : ""}"><span>F29 por presentar</span><strong>${sinHacer}</strong></div>
     <div class="tarjeta ${vencidos ? "neg" : ""}"><span>F29 vencidos</span><strong>${vencidos}</strong></div><div class="tarjeta"><span>Documentos sin registrar</span><strong>${docs}</strong></div><div class="tarjeta ${filas.some((f) => f.pendContable) ? "neg" : ""}"><span>Clientes con meses sin contabilizar</span><strong>${filas.filter((f) => f.pendContable).length}</strong></div></div>
   <div class="tabla"><table><thead><tr><th>Cliente</th><th>F29 ${esc(nombrePeriodo(C.periodo))}</th><th class="num">Docs. del mes</th><th class="num">Sin registrar</th><th>Mes cerrado</th><th class="num">Meses sin contabilizar</th><th>Remuneraciones</th><th>Último movimiento</th><th>Bitácora</th><th></th></tr></thead><tbody>
-    ${filas.map((f) => `<tr><td><strong>${esc(f.nombre)}</strong><br><small class="ayuda">${esc(f.rut)} · ${f.simp ? "Simplificada" : "Completa"}</small></td>
+    ${filas.map((f) => `<tr><td><span class="sem sem-${f.sem.nivel}" role="img" aria-label="${esc(f.sem.etiqueta)}" title="${esc(f.sem.etiqueta)}"></span><strong>${esc(f.nombre)}</strong> <small class="ayuda">${esc(f.sem.etiqueta)}</small><br><small class="ayuda">${esc(f.rut)} · ${f.simp ? "Simplificada" : "Completa"}</small>${f.sem.motivos.length ? `<br><small class="ayuda">${f.sem.motivos.map(esc).join(" · ")}</small>` : ""}</td>
       <td><span class="etiqueta ${f.est.clase === "mal" ? "cerrado" : ""}" style="border-radius:6px;margin:0;${f.est.clase === "aviso" ? "background:var(--warn-bg);color:var(--warn-fg)" : f.est.clase === "ok" ? "background:var(--ok-bg);color:var(--ok-fg)" : ""}">${esc(f.est.texto)}</span></td>
       <td class="num">${f.docs}</td><td class="num ${f.sinRegistrar ? "neg" : ""}">${f.sinRegistrar || ""}</td><td>${f.cerrado == null ? "—" : f.cerrado ? "Sí" : "No"}</td><td class="num ${f.pendContable ? "neg" : ""}">${f.pendContable || ""}</td>
       <td>${f.remFalta ? `<span class="neg">Falta liquidar</span>` : "—"}</td><td>${f.ultimo ? fmtFecha(f.ultimo) : "—"}</td>
       <td>${f.bit && f.bit.abiertos ? `<span class="${f.bit.vencidos ? "neg" : ""}">${f.bit.abiertos} pendiente${f.bit.abiertos === 1 ? "" : "s"}${f.bit.vencidos ? ` · ${f.bit.vencidos} vencido${f.bit.vencidos === 1 ? "" : "s"}` : ""}</span>` : "—"}</td>
-      <td><button class="btn enlace" type="button" data-n="panel-abrir" data-id="${esc(f.id)}">Abrir</button>${S.puedeEscribir ? `<button class="btn enlace" type="button" data-n="panel-presentado" data-id="${esc(f.id)}">${f.f29Presentado ? "Quitar «presentado»" : "Marcar presentado"}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
+      <td><button class="btn enlace" type="button" data-n="panel-abrir" data-id="${esc(f.id)}">Abrir</button><button class="btn enlace" type="button" data-n="panel-cierre" data-id="${esc(f.id)}">Cierre del mes</button>${S.puedeEscribir ? `<button class="btn enlace" type="button" data-n="panel-presentado" data-id="${esc(f.id)}">${f.f29Presentado ? "Quitar «presentado»" : "Marcar presentado"}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
     : `<div class="caja vacio"><p>Pulsa «Cargar el estado de mis clientes» para ver el resumen.</p></div>`}
   <section class="caja"><h2>Próximos vencimientos</h2>
     ${venc.map((x) => { const d = diasEntre(hoyF, x.efectiva); return `<div class="rs-fila"><div>${esc(x.texto)}<small>${esc(x.nota)}</small></div><b class="${d < 0 ? "neg" : ""}">${fmtFecha(x.efectiva)} · ${d === 0 ? "hoy" : d === 1 ? "mañana" : `en ${d} días`}${x.tipo === "propio" && S.puedeEscribir ? ` <button class="btn enlace" type="button" data-n="recordatorio-quitar" data-id="${esc(x.id || "")}">Quitar</button>` : ""}</b></div>`; }).join("") || `<p class="ayuda">No hay vencimientos en los próximos días.</p>`}
@@ -11596,6 +11630,11 @@ async function descomprimir(u8) {
 }
 const sello = () => { const d = new Date(), z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; };
 let cfgRespaldo = {};
+/* Informes y archivos en Drive: carpeta «Contabilidad Completa - Informes» › empresa › año. Los ids de carpeta se recuerdan para no buscarlas cada vez. */
+const CARPETA_INFORMES = "Contabilidad Completa - Informes";
+const ARCHIVO_DRIVE_MAX = 700 * 1024; // bytes por archivo: ~930 KB en base64, bajo el límite de 1 MiB por llamada del conector
+let cfgDrive = {};
+const guardarCfgDrive = async (cambios) => { cfgDrive = { ...cfgDrive, ...cambios }; await S.almacen.set("config/drive", cfgDrive); };
 const guardarCfgRespaldo = async (cambios) => { cfgRespaldo = { ...cfgRespaldo, ...cambios }; await S.almacen.set("config/respaldo", cfgRespaldo); };
 
 /* Lee todo desde el almacén (no desde la pantalla), empresa por empresa. */
@@ -11619,6 +11658,89 @@ async function descargarTodas({ silencioso = false } = {}) {
     if (!silencioso) aviso(`Respaldo descargado: ${d.empresas.length} empresas, ${contarRegistros(d)} registros.`);
     return true;
   } catch (e) { if (e?.code !== "declined") aviso("No se pudo generar el respaldo."); return false; }
+}
+
+
+const comillaDrive = (s) => String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+const mimeDe = (nombre) => ({ pdf: "application/pdf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv", txt: "text/plain", json: "application/json" })[String(nombre).split(".").pop().toLowerCase()] || "application/octet-stream";
+async function subcarpetaDrive(nombre, padre) {
+  const clave = `${padre}/${nombre}`;
+  if (cfgDrive.carpetas?.[clave]) return cfgDrive.carpetas[clave];
+  const r = await gdrive("search_files", { query: `title = '${comillaDrive(nombre)}' and mimeType = '${CARPETA_MIME}' and parentId = '${padre}'`, pageSize: 5, excludeContentSnippets: true });
+  let c = (r.files || []).find((f) => f.mimeType === CARPETA_MIME && !f.trashed);
+  if (!c) c = await gdrive("create_file", { title: nombre, parentId: padre, contentMimeType: CARPETA_MIME });
+  if (!c?.id) throw new Error("no se pudo crear la carpeta en Drive");
+  await guardarCfgDrive({ carpetas: { ...(cfgDrive.carpetas || {}), [clave]: c.id } });
+  return c.id;
+}
+async function raizInformesDrive() {
+  if (cfgDrive.raiz) return cfgDrive.raiz;
+  const r = await gdrive("search_files", { query: `title = '${CARPETA_INFORMES}' and mimeType = '${CARPETA_MIME}' and owner = 'me'`, pageSize: 5, excludeContentSnippets: true });
+  let c = (r.files || []).find((f) => f.mimeType === CARPETA_MIME && !f.trashed);
+  if (!c) c = await gdrive("create_file", { title: CARPETA_INFORMES, contentMimeType: CARPETA_MIME });
+  if (!c?.id) throw new Error("no se pudo crear la carpeta en Drive");
+  await guardarCfgDrive({ raiz: c.id, raizUrl: c.viewUrl || `https://drive.google.com/drive/folders/${c.id}` });
+  return c.id;
+}
+async function carpetaInformesDrive() {
+  const e = empresa(), raiz = await raizInformesDrive();
+  const nombreEmpresa = `${e?.razon_social || "Empresa"}${e?.rut ? " - " + e.rut : ""}`.replace(/[\\/]/g, "-").slice(0, 120);
+  const de = await subcarpetaDrive(nombreEmpresa, raiz), anio = await subcarpetaDrive(String(e?.ejercicio || new Date().getFullYear()), de);
+  return { id: anio, ruta: `${CARPETA_INFORMES} › ${nombreEmpresa} › ${e?.ejercicio || new Date().getFullYear()}` };
+}
+/* Sube un archivo (Blob o texto) a la carpeta de la empresa y del año; devuelve { nombre, ruta, url }. */
+async function subirArchivoDrive(nombre, datos, mime) {
+  if (!S.mcp) throw Object.assign(new Error("sin Drive"), { code: "server_not_connected" });
+  const bytes = datos instanceof Blob ? new Uint8Array(await datos.arrayBuffer()) : new Uint8Array(await new Blob([String(datos)]).arrayBuffer());
+  if (bytes.length > ARCHIVO_DRIVE_MAX) throw Object.assign(new Error("archivo grande"), { code: "demasiado_grande", bytes: bytes.length });
+  const titulo = String(nombre).replace(/(\.[^.]+)?$/, (m) => `_${sello()}${m || ""}`);
+  const subir = async () => { const c = await carpetaInformesDrive(); const f = await gdrive("create_file", { title: titulo, parentId: c.id, base64Content: aB64(bytes), contentMimeType: mime || mimeDe(nombre), disableConversionToGoogleType: true }); return { f, c }; };
+  let r;
+  try { r = await subir(); }
+  catch (e) {
+    if (e?.code || !cfgDrive.raiz) throw e;
+    /* Puede que una carpeta recordada ya no exista: se olvidan y se reintenta una vez. */
+    await guardarCfgDrive({ raiz: "", raizUrl: "", carpetas: {} }); r = await subir();
+  }
+  const ultimo = { nombre: titulo, ruta: r.c.ruta, url: r.f?.viewUrl || r.f?.webViewLink || "", fecha: new Date().toISOString() };
+  await guardarCfgDrive({ ultimo });
+  return ultimo;
+}
+const textoErrArchivoDrive = (e) => e?.code === "demasiado_grande" ? `El archivo pesa ${Math.round(e.bytes / 1024)} KB y Drive acepta hasta ${Math.round(ARCHIVO_DRIVE_MAX / 1024)} KB por archivo: descárgalo y súbelo a mano.` : textoErrDrive(e);
+/* Copia automática: si está activada, cada PDF, Excel o CSV descargado también queda en Drive (sin bloquear ni interrumpir la descarga). */
+function copiaAutomaticaDrive(nombre, datos) {
+  if (!S.mcp || !cfgDrive.auto) return;
+  subirArchivoDrive(nombre, datos).then((u) => aviso(`Copia en Drive: ${u.ruta} › ${u.nombre}.`)).catch((e) => aviso(`No se pudo guardar la copia en Drive. ${textoErrArchivoDrive(e)}`));
+}
+/* Guardar en Drive el informe de la pantalla en PDF, Excel, CSV o PDF y Excel. */
+async function exportarADrive(formato) {
+  formato = formato || $("#dg-formato")?.value || "pdf";
+  if (!S.mcp) return aviso("Google Drive no está disponible en esta vista.");
+  const formatos = formato === "pdf+excel" ? ["pdf", "excel"] : [formato], conInforme = formatos.some((f) => f !== "csv");
+  if (conInforme && !S.informe) return aviso("Este informe no se puede generar en PDF ni en Excel.");
+  if (formatos.includes("csv") && !csvActual()) return aviso("Este informe no tiene CSV.");
+  await ocupado(async () => {
+    try {
+      const inf = conInforme ? S.informe() : null, subidos = [];
+      for (const f of formatos) {
+        if (f === "pdf") {
+          if (inf.oficial) throw new ErrorRcv("Este libro oficial lleva folio: guarda el Excel en Drive o descarga el PDF con su folio.");
+          aviso("Generando PDF…"); subidos.push(await subirArchivoDrive(nombreArchivo(inf, "pdf"), (await aPdf(inf)).blob, "application/pdf"));
+        } else if (f === "excel") { aviso("Generando Excel…"); subidos.push(await subirArchivoDrive(nombreArchivo(inf, "xlsx"), await aExcel(inf), mimeDe("x.xlsx"))); }
+        else { const csv = csvActual(); subidos.push(await subirArchivoDrive(csv.archivo, textoCsv(csv), "text/csv")); }
+      }
+      aviso(`Guardado en Drive (${subidos[0].ruta}): ${subidos.map((u) => u.nombre).join(", ")}.`);
+    } catch (e) { aviso(e instanceof ErrorRcv ? e.message : `No se pudo guardar en Drive. ${textoErrArchivoDrive(e)}`); }
+  }, "No se pudo guardar en Drive");
+  if (S.vista === "empresas") render();
+}
+function panelDriveInformes() {
+  if (!S.mcp) return "";
+  const u = cfgDrive.ultimo;
+  return `<section class="caja"><h2>Informes y archivos en Google Drive</h2>
+    <p class="ayuda">Cada informe tiene un botón «Guardar en Drive» (PDF, Excel o CSV). Quedan en «${esc(CARPETA_INFORMES)}», en una carpeta por empresa y por año, con la fecha y la hora en el nombre para no pisar los anteriores. Cada archivo puede pesar hasta ${Math.round(ARCHIVO_DRIVE_MAX / 1024)} KB.</p>
+    <p class="ayuda"><label class="chk"><input type="checkbox" data-rt="drive-auto" ${cfgDrive.auto ? "checked" : ""}> Guardar también una copia en Drive de cada PDF, Excel o CSV que descargue</label></p>
+    <p class="ayuda">${u ? `Último archivo: <strong>${esc(u.nombre)}</strong> en ${esc(u.ruta)} (${esc(fechaHora(u.fecha))}).${u.url ? ` <a href="${esc(u.url)}" target="_blank" rel="noopener">Abrir</a>` : ""}` : "Aún no se ha guardado ningún informe en Drive."}${cfgDrive.raizUrl ? ` <a href="${esc(cfgDrive.raizUrl)}" target="_blank" rel="noopener">Abrir la carpeta de informes</a>` : ""}</p></section>`;
 }
 
 async function carpetaDrive() {
@@ -11823,6 +11945,7 @@ document.addEventListener("click", (ev) => {
 document.addEventListener("change", async (ev) => {
   const el = ev.target;
   if (el.dataset?.rtSel != null && S.rt.todas?.filas) { S.rt.todas.filas[+el.dataset.rtSel].sel = el.checked; return; }
+  if (el.dataset?.rt === "drive-auto") { await guardarCfgDrive({ auto: el.checked }); aviso(el.checked ? "Se guardará una copia en Drive de cada archivo que descargue." : "Copia automática de archivos desactivada."); return; }
   if (el.dataset?.rt === "auto") { await guardarCfgRespaldo({ auto: el.checked }); aviso(el.checked ? "Copia automática semanal activada." : "Copia automática desactivada."); return; }
   if (el.id === "archivo-todas" && el.files[0]) {
     const f = el.files[0];
@@ -11845,6 +11968,7 @@ async function respaldoAutomatico() {
   for (let i = 0; i < 100 && (!S.almacen || !S.empresas.length); i++) await new Promise((ok) => setTimeout(ok, 300));
   if (!S.almacen) return;
   S.almacen.onDoc("config/respaldo", (d) => { const { id: _i, ...c } = d || {}; cfgRespaldo = c; if (S.vista === "empresas") render(); }, () => {});
+  S.almacen.onDoc("config/drive", (d) => { const { id: _i, ...c } = d || {}; cfgDrive = c; if (S.vista === "empresas") render(); }, () => {});
   if (S.vista === "empresas") render();
   setTimeout(respaldoAutomatico, 8000);
 })();

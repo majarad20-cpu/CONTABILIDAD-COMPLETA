@@ -1859,6 +1859,67 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("los botones llevan a la pestaña y al mes correctos", [cmo.nav, cmo.nav2], [["f29", "estado", "2052-03"], ["asientosmes", "2052-03"]]);
   igual("en contabilidad simplificada el cierre lleva el RCV al libro de caja y no pide asientos", cmo.simp, ["rcv_compras", "rcv_ventas", "libro", "f29", "f29_dec", "cerrado"]);
 
+  console.log("Informes y archivos en Google Drive");
+  const dr = await page.evaluate(async () => {
+    const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), r = {}, sm = S.mcp, sd = S.descargas, scsv = S.csv, sinf = S.informe, calls = [];
+    S.mcp = { callTool: async (srv, tool, input) => {
+      calls.push([tool, input.title || input.query || "", input.parentId || "", input.contentMimeType || "", input.base64Content ? input.base64Content.length : 0, input.base64Content || ""]);
+      if (tool === "search_files") return { payload: { files: [] } };
+      return { payload: { id: "id" + calls.length, viewUrl: "https://drive/" + calls.length } };
+    } };
+    S.descargas = { save: async () => {} };
+    await guardarCfgDrive({ raiz: "", raizUrl: "", carpetas: {}, ultimo: null, auto: false });
+    const u = await subirArchivoDrive("informe.pdf", new Blob(["hola mundo"]), "application/pdf");
+    const ult = calls.at(-1);
+    r.primera = [calls.length, calls.filter((c) => c[0] === "create_file" && c[3] === "application/vnd.google-apps.folder").length, /^informe_\d{4}-\d{2}-\d{2}_\d{4}\.pdf$/.test(ult[1]), ult[3], ult[2] === calls[5][2] || ult[2] === "id" + 6, ult[4] > 0, /Contabilidad Completa - Informes ›/.test(u.ruta), u.url.startsWith("https://drive/")];
+    const n1 = calls.length; await subirArchivoDrive("otro.xlsx", new Blob(["x"]), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    r.segunda = [calls.length - n1, calls.at(-1)[2] === ult[2]];
+    try { await subirArchivoDrive("grande.pdf", new Blob([new Uint8Array(ARCHIVO_DRIVE_MAX + 1)]), "application/pdf"); r.grande = "sin error"; } catch (e) { r.grande = [e.code, /KB/.test(textoErrArchivoDrive(e))]; }
+    S.csv = { archivo: "tabla.csv", filas: [["a", "b"], ["1", "2"]] }; S.informe = null;
+    await exportarADrive("csv"); const c = calls.at(-1);
+    r.csv = [/^tabla_\d{4}-\d{2}-\d{2}_\d{4}\.csv$/.test(c[1]), c[3], atob(c[5]).includes("a;b")];
+    await guardarCfgDrive({ auto: true });
+    await guardarArchivo("rep.pdf", new Blob(["x"])); await w(500);
+    r.auto = /^rep_\d{4}/.test(calls.at(-1)[1]);
+    await guardarCfgDrive({ auto: false }); const n2 = calls.length; await guardarArchivo("rep2.pdf", new Blob(["x"])); await w(300); r.sinAuto = calls.length === n2;
+    r.boton = [botonesExportar(true).includes("Guardar en Drive"), botonesExportar(true).includes('value="csv"'), botonesExportar(false).includes('value="csv"')];
+    S.mcp = null; r.sinMcp = !botonesExportar(true).includes("Guardar en Drive");
+    S.mcp = sm || { callTool: async () => ({}) }; r.panel = /Informes y archivos en Google Drive/.test(panelDriveInformes()) && /Último archivo/.test(panelDriveInformes());
+    S.mcp = sm; S.descargas = sd; S.csv = scsv; S.informe = sinf;
+    await guardarCfgDrive({ raiz: "", raizUrl: "", carpetas: {}, ultimo: null, auto: false });
+    return r;
+  });
+  igual("subir un archivo a Drive crea la carpeta de informes, la de la empresa y la del año, y deja el archivo con fecha y hora en el nombre", dr.primera, [7, 3, true, "application/pdf", true, true, true, true]);
+  igual("la segunda subida reutiliza las carpetas recordadas", dr.segunda, [1, true]);
+  igual("un archivo más grande que el límite del conector se rechaza con un mensaje claro", dr.grande, ["demasiado_grande", true]);
+  igual("guardar el CSV de la pantalla en Drive sube el texto con separador «;»", dr.csv, [true, "text/csv", true]);
+  igual("con la copia automática activada cada descarga también va a Drive, y desactivada no", [dr.auto, dr.sinAuto], [true, true]);
+  igual("el botón «Guardar en Drive» aparece solo con Drive disponible y ofrece CSV según el informe", [dr.boton, dr.sinMcp], [[true, true, false], true]);
+  ok("el panel de Drive resume el último archivo guardado", dr.panel, JSON.stringify(dr));
+
+  console.log("Panel de clientes: semáforo");
+  const sem = await page.evaluate(async () => {
+    const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), r = {}, sc = S.cartera, sv = S.vista, hoyF = hoy();
+    const base = { simp: false, f29Presentado: true, f29Guardado: true, docs: 5, sinRegistrar: 0, cerrado: true, pendContable: 0, remFalta: false, ultimo: "2052-01-10", bit: { abiertos: 0, vencidos: 0, proximos: 0 } };
+    const est = (f) => estadoF29Cartera(f, hoyF), S1 = (x) => { const f = { ...base, ...x }; return semaforoCliente(f, est(f)); };
+    r.niveles = [S1({}).nivel, S1({ sinRegistrar: 3 }).nivel, S1({ pendContable: 2 }).nivel, S1({ remFalta: true }).nivel, S1({ bit: { abiertos: 2, vencidos: 1, proximos: 0 } }).nivel, S1({ bit: { abiertos: 1, vencidos: 0, proximos: 1 } }).nivel, S1({ f29Presentado: false, f29Guardado: false }).nivel >= 1];
+    r.motivos = [S1({}).etiqueta, S1({ sinRegistrar: 1, pendContable: 3 }).motivos];
+    S.cartera = { cargando: false, actualizado: new Date().toISOString(), periodo: hoyF.slice(0, 7), filas: [
+      { ...base, id: "p1", nombre: "AL DIA SPA", rut: "1-9" }, { ...base, id: "p2", nombre: "BITACORA SPA", rut: "2-7", bit: { abiertos: 2, vencidos: 2, proximos: 0 } }, { ...base, id: "p3", nombre: "DOCS SPA", rut: "3-5", sinRegistrar: 4 }] };
+    S.vista = "panel"; S.panelFiltro = "todos"; render(); await w();
+    const nombres = () => [...document.querySelectorAll("tbody tr strong")].map((x) => x.textContent).filter((n) => /SPA/.test(n));
+    r.orden = nombres(); r.dots = document.querySelectorAll(".sem").length;
+    r.resumen = [...document.querySelectorAll(".tarjetas .tarjeta")].slice(0, 3).map((x) => x.querySelector("strong").textContent);
+    document.querySelector('[data-n="panel-filtro"][data-id="urgentes"]').click(); await w(); r.urgentes = nombres();
+    document.querySelector('[data-n="panel-filtro"][data-id="alertas"]').click(); await w(); r.alertas = nombres();
+    S.panelFiltro = "todos"; S.cartera = sc; S.vista = sv; ir("inicio");
+    return r;
+  });
+  igual("el semáforo del cliente sube a amarillo con documentos, meses o remuneraciones pendientes y a rojo con algo vencido", sem.niveles, [0, 1, 1, 1, 2, 1, true]);
+  igual("el semáforo dice «Al día» y lista los motivos", [sem.motivos[0], sem.motivos[1].length], ["Al día", 2]);
+  igual("el panel ordena primero a los urgentes, cuenta cada nivel y trae un punto de color por cliente", [sem.orden, sem.resumen, sem.dots], [["BITACORA SPA", "DOCS SPA", "AL DIA SPA"], ["1", "1", "1"], 3]);
+  igual("los filtros dejan solo los urgentes o los que tienen alertas", [sem.urgentes, sem.alertas], [["BITACORA SPA"], ["BITACORA SPA", "DOCS SPA"]]);
+
   console.log("F29 declarado: registrar el pago en el libro de caja y F29 sin pago");
   const pg = await page.evaluate(async () => {
     const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), r = {};
