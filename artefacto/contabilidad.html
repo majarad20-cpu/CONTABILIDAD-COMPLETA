@@ -439,7 +439,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.23.0";
+const VERSION = "2.24.0";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -489,7 +489,7 @@ async function reintentar(fn) {
 }
 
 /* Subcolecciones de cada empresa (se borran junto con ella). */
-const SUBCOLECCIONES = ["asientos", "cambios", "rcv", "f29", "socios", "sueldos", "honorarios", "activos", "depreciaciones", "trabajadores", "liquidaciones", "finiquitos", "caja", "renta", "f22", "f22_borr", "previred", "previred_borr", "previred_plan", "dj_decl", "asistencia", "bitacora"];
+const SUBCOLECCIONES = ["asientos", "cambios", "rcv", "f29", "socios", "sueldos", "honorarios", "activos", "depreciaciones", "arriendos", "trabajadores", "liquidaciones", "finiquitos", "caja", "renta", "f22", "f22_borr", "previred", "previred_borr", "previred_plan", "dj_decl", "asistencia", "bitacora"];
 
 /* Acceso a datos por ruta («empresas/e1/asientos/a1»). Dos implementaciones con la misma interfaz:
    memoria (archivo abierto fuera del artefacto, para probar) y la base del artefacto de Claude. */
@@ -726,7 +726,7 @@ const SECCIONES = [
   [null, [["inicio", "Inicio"], ["panel", "Panel de clientes"]]],
   ["Registro", [["nuevo", "+ Nuevo asiento"], ["cierremes", "Cierre del mes"], ["asientosmes", "Asientos del mes"], ["asientos", "Asientos"], ["cuentas", "Plan de cuentas"]]],
   ["Tributario", [["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"], ["tributarias", "Cuentas tributarias"]]],
-  ["Gestión", [["rrhh", "Personal y remuneraciones"], ["activos", "Activo fijo"]]],
+  ["Gestión", [["rrhh", "Personal y remuneraciones"], ["activos", "Activo fijo"], ["arriendos", "Arriendos"]]],
   ["Libros", [["diario", "Libro Diario"], ["mayor", "Libro Mayor"]]],
   ["Informes", [["resumen", "Resumen ejecutivo"], ["ocho", "Balance de 8 columnas"], ["resultados", "Estado de Resultados"], ["general", "Balance General"]]],
   ["Comercial", [["cotizador", "Cotizaciones"], ["tarifario", "Tarifario y datos"]]],
@@ -737,7 +737,7 @@ const SECCIONES = [
 const SIN_EMPRESA = ["empresas", "contador", "apariencia", "panel", "cotizador", "tarifario"];
 function ir(vista) {
   if (vista === "nuevo") { abrirEditor(null); return; }
-  S.vista = vista; S.confirmar = null; S.cq.edit = null; S.cq.tar = null; S.cq.confirmar = null; S.cuentaEdit = null; S.folioPendiente = false; S.f29Ver = null; S.f29Pago = null; S.vincular = null; S.cuentaRapida = null; S.tribPend = null; S.docEdit = null; S.rcvMensajes = null; S.migra = null; S.migraCaja = null; S.socioEdit = null; S.propEdit = null; S.anexoEdit = null; S.boletaEdit = null;
+  S.vista = vista; S.confirmar = null; S.cq.edit = null; S.cq.tar = null; S.cq.confirmar = null; S.cuentaEdit = null; S.folioPendiente = false; S.f29Ver = null; S.f29Pago = null; S.vincular = null; S.cuentaRapida = null; S.tribPend = null; S.docEdit = null; S.rcvMensajes = null; S.migra = null; S.migraCaja = null; S.socioEdit = null; S.propEdit = null; S.anexoEdit = null; S.boletaEdit = null; S.arriendoEdit = null;
   S.activoEdit = null; S.trabEdit = null; S.contratoVer = null; S.liqVer = null; S.prevEdit = null;
   if (vista !== "editor") recordar("vista", vista);
   render();
@@ -810,7 +810,7 @@ function render() {
     ocho: vistaOcho, resultados: vistaResultados, general: vistaGeneral, empresa: vistaEmpresa, empresas: vistaEmpresas,
     periodos: vistaPeriodos, cierre: vistaCierre, apertura: vistaApertura, contador: vistaContador, cotizador: vistaCotizador, tarifario: vistaTarifario, apariencia: vistaApariencia, resumen: vistaResumen, caja: vistaCaja, panel: vistaPanel, revisor: vistaRevisor, bitacora: vistaBitacora,
     cierremes: vistaCierreMes, asientosmes: vistaAsientosMes, rcv: vistaRcv, tributarias: vistaTributarias, f29: vistaF29, sueldos: vistaSueldos, honorarios: vistaHonorarios,
-    rrhh: vistaRrhh, activos: vistaActivos, renta: vistaRenta, dj: vistaDj }[S.vista] || vistaInicio)();
+    rrhh: vistaRrhh, activos: vistaActivos, arriendos: vistaArriendos, renta: vistaRenta, dj: vistaDj }[S.vista] || vistaInicio)();
   const banner = !S.almacen.enLinea
     ? `<div class="aviso">Esta copia no está conectada con Claude: puedes probarla, pero los cambios se pierden al cerrar. Ábrela como artefacto en claude.ai para guardar.</div>`
     : !S.puedeEscribir ? `<div class="aviso">Tienes acceso de solo lectura: puedes ver los libros e informes, pero no modificar datos.</div>` : "";
@@ -1065,12 +1065,13 @@ async function guardarAsiento(confirmado = false) {
     if (ed.liquidacionIds) await marcarContabilizados("liquidaciones", ed.liquidacionIds, id);
     if (ed.finiquitoIds) await marcarContabilizados("finiquitos", ed.finiquitoIds, id);
     if (ed.depItems) await marcarDepreciacion(ed.depPeriodo, ed.depItems, id);
+    if (ed.arriendoId) await marcarArriendo(ed, id);
     if (ed.f29Periodo && borradorF29(ed.f29Periodo)) await S.almacen.set(`empresas/${S.eid}/f29/${ed.f29Periodo}`, { ...borradorF29(ed.f29Periodo), pagado: true, fecha_pago: ed.fecha, pago_asiento: id, pago_total: ed.f29Pagado || 0 });
     if (ed.previredPeriodo) await S.almacen.set(`empresas/${S.eid}/previred/${ed.previredPeriodo}`, { periodo: ed.previredPeriodo, fecha_pago: ed.fecha, folio: ed.previredFolio || "", cotizaciones: ed.previredCot, recargos: ed.previredMultas || 0, total: ed.previredCot + (ed.previredMultas || 0), asiento: id, guardado_en: new Date().toISOString() });
     S.confirmar = null;
     S.filtros.anio = ed.fecha.slice(0, 4);
     S.edit = null;
-    ir(ed.rcvIds || ed.liqIds ? "rcv" : ed.sueldoIds ? "sueldos" : ed.honorarioIds ? "honorarios" : (ed.liquidacionIds || ed.finiquitoIds || ed.previredPeriodo) ? "rrhh" : ed.depItems ? "activos" : ed.f29Periodo ? "f29" : "asientos");
+    ir(ed.rcvIds || ed.liqIds ? "rcv" : ed.sueldoIds ? "sueldos" : ed.honorarioIds ? "honorarios" : (ed.liquidacionIds || ed.finiquitoIds || ed.previredPeriodo) ? "rrhh" : ed.depItems ? "activos" : ed.arriendoId ? "arriendos" : ed.f29Periodo ? "f29" : "asientos");
     aviso(`Asiento N° ${nuevo} guardado.`);
   }, "No se pudo guardar el asiento");
 }
@@ -1971,6 +1972,8 @@ const CONCEPTOS = {
   honorarios_pago: ["Honorarios: cuenta del líquido (banco u honorarios por pagar)", ["ACTIVO", "PASIVO"], [/^honorarios por pagar/i, /^banco/i]],
   retencion_honorarios: ["Retención de honorarios por pagar (F29)", ["PASIVO"], [/retenci[oó]n.*(honorario|2da|segunda)/i]],
   impuesto_unico: ["Impuesto único por pagar (F29)", ["PASIVO"], [/imp(uesto|to\.?) [uú]nico/i]],
+  arriendo_gasto: ["Arriendos pagados (gasto)", ["GASTO"], [/^arriendos?/i, /arriendo/i]],
+  garantia_arriendo: ["Garantías entregadas por arriendos (activo)", ["ACTIVO"], [/garant[ií]as? entregadas/i, /garant[ií]a/i]],
   depreciacion_gasto: ["Depreciación del ejercicio (gasto)", ["GASTO"], [/depreciaci[oó]n del ejercicio/i, /depreciaci[oó]n/i]],
   depreciacion_acumulada: ["Depreciación acumulada (activo fijo)", ["ACTIVO"], [/depreciaci[oó]n acumulada/i]],
   rem_sueldos: ["Remuneraciones: sueldos y bonos (gasto)", ["GASTO"], [/^remuneraciones$/i, /^sueldos?/i, /remuneraciones/i]],
@@ -1987,6 +1990,7 @@ const CONCEPTOS = {
   previred_pago: ["Previred: cuenta desde la que se pagan las cotizaciones (banco)", ["ACTIVO"], [/^banco/i]],
 };
 const GRUPOS_CONCEPTOS = [
+  ["Arriendos", ["arriendo_gasto", "garantia_arriendo"]],
   ["Centralización de compras", ["compras_neto", "compras_activo_fijo", "iva_credito", "compras_iva_no_recuperable", "compras_otros_impuestos", "proveedores"]],
   ["Centralización de ventas", ["ventas_neto", "ventas_exento", "iva_debito", "ventas_otros_impuestos", "clientes", "ventas_boletas"]],
   ["Asientos del mes", ["banco_cobros", "costo_ventas", "ppm_activo", "cm_remanente"]],
@@ -4721,6 +4725,10 @@ function pasosCierreMes(periodo) {
     const prop = propuestasAsientosMes(periodo), faltan = prop.filter((p) => p.estado === "propuesta" || p.estado === "falta" || p.estado === "error" || p.estado === "modulo");
     paso("mes", "Asientos del mes (cobros, pagos, IVA, PPM y costo)", !faltan.length, faltan.length ? `Falta: ${faltan.map((p) => p.titulo.toLowerCase()).join(", ")}` : "Los asientos que se repiten cada mes están registrados", `asientosmes::${periodo}`, "Ver asientos del mes");
     if (S.activos.length) paso("dep", "Depreciación del activo fijo", hay(/DEPRECIACI/), hay(/DEPRECIACI/) ? "Depreciación del mes registrada" : "Falta el asiento de depreciación del mes", `activos::${periodo}`, "Ir a Activo fijo");
+    for (const c of S.arriendos.filter((x) => x.estado === "vigente" && x.inicio.slice(0, 7) <= periodo && x.termino.slice(0, 7) >= periodo)) {
+      const can = canonArriendo(c, periodo), pag = pagadoArriendo(c, periodo);
+      paso(`arriendo_${c.id}`, `Arriendo pagado: ${nombreArriendo(c)}`, pag >= can, pag >= can ? `Pagado $${clp(pag)}` : `Falta pagar $${clp(can - pag)} del canon de $${clp(can)}`, `arriendos::${periodo}`, "Ir a Arriendos");
+    }
     if (S.trabajadores.length) {
       paso("rem", "Remuneraciones del mes", hay(/REMUNERACIONES|SUELDO/), hay(/REMUNERACIONES|SUELDO/) ? "Asiento de remuneraciones registrado" : "Falta el asiento de remuneraciones", `rrhh:liquidaciones:${periodo}`, "Ir a Personal");
       const pv = S.previred.find((x) => x.id === periodo);
@@ -4904,7 +4912,7 @@ function informeHistorialHonorarios(lista) {
 /* ================================================================== activo fijo, personal y remuneraciones, renta anual */
 Object.assign(S, {
   bitacora: [], bitCargada: false, bitAbierta: false, bitFiltro: "pend", bitEdit: null, bitConfirmar: null, bitAviso: null, bitBorrador: null, bitVista: { texto: "", tipo: "", hechas: false },
-  f22: [], f22_borr: [], f22bMan: null, f22Filtro: "todos", f22Editar: false, previred: [], previred_borr: [], previred_plan: [], dj_decl: [], djBorrador: null, asistencia: [], asisBorrador: null, asisPincel: "A", asisPintando: false, activos: [], depreciaciones: [], trabajadores: [], liquidaciones: [], finiquitos: [], finiqEdit: null, vacFecha: null, vacTrab: null, resPeriodo: null, resEid: null, presentando: false, migra: null, cartera: { cargando: false, filas: [], actualizado: null, fecha: null }, caja: [], cajaAnio: null, cajaMes: "", cajaDiario: false, cajaImp: null, cajaPago: null, renta: [], desuscribirNx: [],
+  f22: [], f22_borr: [], f22bMan: null, f22Filtro: "todos", f22Editar: false, previred: [], previred_borr: [], previred_plan: [], dj_decl: [], djBorrador: null, asistencia: [], asisBorrador: null, asisPincel: "A", asisPintando: false, activos: [], depreciaciones: [], arriendos: [], arriendoEdit: null, trabajadores: [], liquidaciones: [], finiquitos: [], finiqEdit: null, vacFecha: null, vacTrab: null, resPeriodo: null, resEid: null, presentando: false, migra: null, cartera: { cargando: false, filas: [], actualizado: null, fecha: null }, caja: [], cajaAnio: null, cajaMes: "", cajaDiario: false, cajaImp: null, cajaPago: null, renta: [], desuscribirNx: [],
   prev: { uf: {}, parametros: [] },
   activoEdit: null, afPeriodo: null, afPeriodoEid: null, afAnio: null,
   trabEdit: null, contratoVer: null, liqVer: null, liqPeriodo: null, liqPeriodoEid: null, prevEdit: null,
@@ -4951,6 +4959,198 @@ function depAcum(a, periodo, vida = a.vida_meses) {
   return Math.floor((2 * n * base + vida) / (2 * vida));
 }
 const depMes = (a, p) => depAcum(a, p) - depAcum(a, periodoAnterior(p));
+
+/* ------------------------------------------------------------------ arriendos */
+/* Contratos de arriendo que paga la empresa. El gasto y la garantía se registran con el asiento de pago que arma este módulo, y el contrato recuerda qué meses están pagados. */
+const arriendoPorId = (id) => S.arriendos.find((x) => x.id === id);
+function fechaMas(fecha, meses, dias = 0) { const [a, m, d] = fecha.split("-").map(Number), f = new Date(Date.UTC(a, m - 1 + meses, d + dias)); return f.toISOString().slice(0, 10); }
+function sumarMesesP(p, n) { const [a, m] = p.split("-").map(Number), t = a * 12 + (m - 1) + n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`; }
+function arriendoVacio() {
+  const ini = hoy().slice(0, 7) + "-01";
+  return { id: null, nombre: "", arrendador: "", rut: "", inmueble: "", uso: "", canon: "", inicio: ini, termino: fechaMas(ini, 60, -1), aviso_dias: "60", reajuste_meses: "12", dia_pago: "5", garantia: "", documento: "sin", estado: "vigente", observacion: "" };
+}
+function canonArriendo(c, p) {
+  const rj = (c.reajustes || []).filter((r) => r.desde <= p).sort((a, b) => (a.desde < b.desde ? -1 : 1)).at(-1);
+  return rj ? rj.canon : c.canon;
+}
+const pagosArriendo = (c) => (c.pagos || []).filter((x) => contabilizado(x));
+const pagadoArriendo = (c, p) => pagosArriendo(c).filter((x) => x.periodo === p).reduce((s, x) => s + x.monto, 0);
+const garantiaPagada = (c) => !!c.garantia_asiento && S.lista.some((a) => a.id === c.garantia_asiento);
+function mesesArriendo(c, hastaP) {
+  const fin = c.termino.slice(0, 7), tope = fin < hastaP ? fin : hastaP, out = [];
+  for (let p = c.inicio.slice(0, 7); p <= tope; p = periodoSiguiente(p)) out.push(p);
+  return out;
+}
+function alertasArriendo(c, hoyF = hoy()) {
+  const a = [];
+  if (c.estado !== "vigente") return a;
+  if (c.garantia > 0 && !garantiaPagada(c)) a.push(`La garantía de $${clp(c.garantia)} aún no está registrada.`);
+  const cada = +c.reajuste_meses || 0;
+  if (cada > 0) {
+    const ultimo = (c.reajustes || []).map((r) => r.desde).sort().at(-1) || c.inicio.slice(0, 7);
+    const prox = sumarMesesP(ultimo, cada);
+    if (fechaMas(`${prox}-01`, 0, -60) <= hoyF && `${prox}-01` <= c.termino) a.push(`Toca reajustar el canon desde ${nombrePeriodo(prox)} (IPC de los últimos ${cada} meses).`);
+  }
+  const limite = fechaMas(c.termino, 0, -(+c.aviso_dias || 60));
+  if (hoyF <= c.termino && fechaMas(limite, 0, -30) <= hoyF) a.push(`El contrato termina el ${fmtFecha(c.termino)} y se renueva solo si no se avisa antes del ${fmtFecha(limite)}.`);
+  return a;
+}
+function nombreArriendo(c) { return c.nombre || c.inmueble || c.arrendador; }
+function propuestaPagoArriendo(c, { fecha, periodo, monto, garantia }) {
+  const ct = cuentasTributarias(), L = [], arr = Math.max(monto || 0, 0);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new ErrorRcv("Ingresa la fecha de pago.");
+  if (!arr && !garantia) throw new ErrorRcv("No hay nada que registrar: ingresa un monto de arriendo o marca la garantía.");
+  if (arr) L.push({ cuenta: cuentaConcepto(ct, "arriendo_gasto"), debe: arr, haber: 0 });
+  if (garantia) L.push({ cuenta: cuentaConcepto(ct, "garantia_arriendo"), debe: c.garantia, haber: 0 });
+  const total = L.reduce((s, l) => s + l.debe, 0);
+  L.push({ cuenta: cuentaConcepto(ct, "banco_cobros"), debe: 0, haber: total });
+  const nom = nombreArriendo(c).toUpperCase();
+  const glosa = arr && garantia ? `PAGO ARRIENDO ${mesMayus(periodo)} Y GARANTÍA - ${nom}` : arr ? `PAGO ARRIENDO ${mesMayus(periodo)} - ${nom}` : `GARANTÍA DE ARRIENDO - ${nom}`;
+  const pend = canonArriendo(c, periodo) - pagadoArriendo(c, periodo);
+  const texto = `${arr ? `Arriendo de ${nombrePeriodo(periodo)}: $${clp(arr)}${arr < pend ? ` (queda $${clp(pend - arr)} por pagar del mes)` : ""}. ` : ""}${garantia ? `Garantía: $${clp(c.garantia)} (activo, no es gasto). ` : ""}Total pagado por banco $${clp(total)}.`;
+  return { fecha, glosa, lineas: L, texto, extra: { arriendoId: c.id, arriendoPeriodo: arr ? periodo : "", arriendoMonto: arr, arriendoGarantia: !!garantia } };
+}
+async function marcarArriendo(ed, asientoId) {
+  const c = arriendoPorId(ed.arriendoId);
+  if (!c) return;
+  const pagos = [...(c.pagos || []).filter((x) => x.asiento !== asientoId)];
+  if (ed.arriendoMonto > 0) pagos.push({ periodo: ed.arriendoPeriodo, monto: ed.arriendoMonto, fecha: ed.fecha, asiento: asientoId });
+  await S.almacen.set(`empresas/${S.eid}/arriendos/${c.id}`, { ...c, pagos, garantia_asiento: ed.arriendoGarantia ? asientoId : (c.garantia_asiento === asientoId ? "" : c.garantia_asiento || "") });
+}
+async function liberarArriendo(asientoId) {
+  for (const c of S.arriendos) {
+    const pagos = (c.pagos || []).filter((x) => x.asiento !== asientoId), g = c.garantia_asiento === asientoId;
+    if (pagos.length === (c.pagos || []).length && !g) continue;
+    await S.almacen.set(`empresas/${S.eid}/arriendos/${c.id}`, { ...c, pagos, garantia_asiento: g ? "" : c.garantia_asiento || "" });
+  }
+}
+function formularioArriendo(ae) {
+  const ro = S.puedeEscribir ? "" : "readonly";
+  return `<form class="caja" data-form="n-arriendo"><h2>${ae.id ? "Editar contrato de arriendo" : "Nuevo contrato de arriendo"}</h2>
+    <div class="form">
+      <label>Nombre del contrato *<input id="ar-nombre" value="${esc(ae.nombre)}" placeholder="Ej. Local San Martín 972-C" ${ro}></label>
+      <label>Arrendador *<input id="ar-arrendador" value="${esc(ae.arrendador)}" placeholder="Nombre de quien recibe el pago" ${ro}></label>
+      <label>RUT del arrendador<input id="ar-rut" value="${esc(ae.rut)}" placeholder="Ej. 5.774.484-7" ${ro}></label>
+      <label>Inmueble *<input id="ar-inmueble" value="${esc(ae.inmueble)}" placeholder="Dirección y rol de avalúo" ${ro}></label>
+      <label>Uso<input id="ar-uso" value="${esc(ae.uso)}" placeholder="Ej. Venta de gas licuado y oficina" ${ro}></label>
+      <label>Canon mensual ($) *<input id="ar-canon" inputmode="numeric" value="${esc(ae.canon)}" ${ro}></label>
+      <label>Inicio del contrato *<input type="date" id="ar-inicio" value="${esc(ae.inicio)}" ${ro}></label>
+      <label>Término *<input type="date" id="ar-termino" value="${esc(ae.termino)}" ${ro}></label>
+      <label>Aviso de término (días antes)<input id="ar-aviso" inputmode="numeric" value="${esc(ae.aviso_dias)}" ${ro}></label>
+      <label>Reajuste cada (meses; 0 = sin reajuste)<input id="ar-reajuste" inputmode="numeric" value="${esc(ae.reajuste_meses)}" ${ro}></label>
+      <label>Pagar dentro de los primeros (días del mes)<input id="ar-dia" inputmode="numeric" value="${esc(ae.dia_pago)}" ${ro}></label>
+      <label>Garantía ($; 0 si no hay)<input id="ar-garantia" inputmode="numeric" value="${esc(ae.garantia)}" ${ro}></label>
+      <label>Documento que emite el arrendador<select id="ar-doc" ${S.puedeEscribir ? "" : "disabled"}>${[["sin", "Ninguno (persona natural, sin IVA)"], ["exenta", "Factura exenta"], ["afecta", "Factura afecta con IVA"]].map(([v, t]) => `<option value="${v}" ${ae.documento === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>Estado<select id="ar-estado" ${S.puedeEscribir ? "" : "disabled"}><option value="vigente" ${ae.estado === "vigente" ? "selected" : ""}>Vigente</option><option value="terminado" ${ae.estado === "terminado" ? "selected" : ""}>Terminado</option></select></label>
+      <label>Observación<input id="ar-obs" value="${esc(ae.observacion)}" ${ro}></label>
+    </div>
+    <p class="ayuda">El gasto va a la cuenta «Arriendos (gasto)» y la garantía a «Garantías entregadas»; ambas se configuran en Cuentas tributarias. Si el arrendador emite factura afecta o exenta, regístrala en el RCV de compras y no repitas el gasto aquí.</p>
+    <div class="acciones">${puedeEditar(`<button class="btn" type="submit">Guardar contrato</button>`)}<button class="btn sec" type="button" data-n="ar-cancelar">Cancelar</button></div>
+  </form>`;
+}
+async function guardarArriendo() {
+  const ae = S.arriendoEdit, v = (i) => $("#ar-" + i).value.trim();
+  const d = { nombre: v("nombre"), arrendador: v("arrendador"), rut: v("rut"), inmueble: v("inmueble"), uso: v("uso"), canon: v("canon"), inicio: $("#ar-inicio").value, termino: $("#ar-termino").value, aviso_dias: v("aviso"), reajuste_meses: v("reajuste"), dia_pago: v("dia"), garantia: v("garantia"), documento: $("#ar-doc").value, estado: $("#ar-estado").value, observacion: v("obs") };
+  Object.assign(ae, d);
+  if (!d.nombre) return aviso("Ingresa el nombre del contrato.");
+  if (!d.arrendador) return aviso("Ingresa el arrendador.");
+  if (!d.inmueble) return aviso("Ingresa el inmueble arrendado.");
+  const canon = parseMonto(d.canon || "0"), garantia = parseMonto(d.garantia || "0"), aviso_dias = Math.round(Number(d.aviso_dias || 0)), cada = Math.round(Number(d.reajuste_meses || 0)), dia = Math.round(Number(d.dia_pago || 0));
+  if (Number.isNaN(canon) || canon <= 0) return aviso("Canon mensual: ingresa un monto en pesos enteros, mayor que cero.");
+  if (Number.isNaN(garantia) || garantia < 0) return aviso("Garantía: ingresa un monto en pesos enteros (0 si no hay).");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(d.termino) || d.termino <= d.inicio) return aviso("Ingresa el inicio y un término posterior al inicio.");
+  if (![aviso_dias, cada, dia].every((n) => Number.isInteger(n) && n >= 0 && n <= 1000)) return aviso("Aviso de término, reajuste y días de pago deben ser números enteros.");
+  if (ae.id) {
+    const previo = arriendoPorId(ae.id);
+    if (pagosArriendo(previo).length && (previo.canon !== canon || previo.inicio !== d.inicio)) return aviso("Este contrato ya tiene pagos contabilizados: elimina primero esos asientos para cambiar el canon base o la fecha de inicio. Para un reajuste usa «Agregar reajuste».");
+    if (garantiaPagada(previo) && previo.garantia !== garantia) return aviso("La garantía ya está contabilizada: elimina primero su asiento para cambiar el monto.");
+  }
+  const previo = ae.id ? arriendoPorId(ae.id) : null;
+  await ocupado(async () => {
+    await S.almacen.set(`empresas/${S.eid}/arriendos/${ae.id || "r" + nuevoId()}`, { nombre: d.nombre, arrendador: d.arrendador, rut: d.rut, inmueble: d.inmueble, uso: d.uso, canon, inicio: d.inicio, termino: d.termino, aviso_dias, reajuste_meses: cada, dia_pago: dia, garantia, documento: d.documento, estado: d.estado, observacion: d.observacion,
+      reajustes: previo?.reajustes || [], pagos: previo?.pagos || [], garantia_asiento: previo?.garantia_asiento || "" });
+    S.arriendoEdit = null; render(); aviso("Contrato de arriendo guardado.");
+  }, "No se pudo guardar el contrato");
+}
+function vistaArriendos() {
+  const ae = S.arriendoEdit, ro = !S.puedeEscribir, ph = hoy().slice(0, 7);
+  const tarjeta = (c) => {
+    const meses = mesesArriendo(c, c.estado === "vigente" ? ph : c.termino.slice(0, 7)).reverse(), al = alertasArriendo(c);
+    const pend = meses.filter((p) => canonArriendo(c, p) > pagadoArriendo(c, p)), sigP = pend.at(-1) || (c.estado === "vigente" && sumarMesesP(ph, 1) <= c.termino.slice(0, 7) ? sumarMesesP(ph, 1) : null);
+    const opciones = [...new Set([...meses, ...(sigP ? [sigP] : [])])].sort().reverse();
+    const defP = sigP || ph, defM = Math.max(canonArriendo(c, defP) - pagadoArriendo(c, defP), 0);
+    const pagoForm = c.estado === "vigente" && !ro ? `<fieldset class="caja"><legend>Registrar un pago</legend><div class="form">
+      <label>Fecha del pago<input type="date" id="ar-p-fecha-${c.id}" value="${hoy()}"></label>
+      <label>Mes que se paga<select id="ar-p-per-${c.id}">${opciones.map((p) => `<option value="${p}" ${p === defP ? "selected" : ""}>${esc(mesCap(p))} · canon $${clp(canonArriendo(c, p))}</option>`).join("")}</select></label>
+      <label>Monto del arriendo ($; 0 si solo se paga la garantía)<input id="ar-p-monto-${c.id}" inputmode="numeric" value="${clp(defM)}"></label>
+      ${c.garantia > 0 && !garantiaPagada(c) ? `<label class="check"><input type="checkbox" id="ar-p-gar-${c.id}"> Incluir la garantía de $${clp(c.garantia)} en el mismo pago</label>` : ""}</div>
+      <p class="ayuda">Arma un asiento con el gasto de arriendo (y la garantía, si la marcas) contra el banco. Si el pago se hizo en partes, registra cada transferencia con su fecha.</p>
+      <div class="acciones"><button class="btn" type="button" data-n="ar-pagar" data-id="${c.id}">Armar el asiento del pago</button></div></fieldset>` : "";
+    const filas = meses.map((p) => { const can = canonArriendo(c, p), pag = pagadoArriendo(c, p); return `<tr><td>${esc(mesCap(p))}</td><td class="num">${clp(can)}</td><td class="num">${clp(pag)}</td><td class="num">${clp(can - pag)}</td><td>${pag >= can ? '<span class="etiqueta">pagado</span>' : pag > 0 ? '<span class="etiqueta cerrado">pago parcial</span>' : '<span class="etiqueta cerrado">por pagar</span>'}</td></tr>`; }).join("");
+    const rjForm = c.estado === "vigente" && !ro ? `<fieldset class="caja"><legend>Agregar reajuste</legend><div class="form">
+      <label>Desde el mes<input type="month" id="ar-rj-desde-${c.id}" value="${sumarMesesP((c.reajustes || []).map((r) => r.desde).sort().at(-1) || c.inicio.slice(0, 7), +c.reajuste_meses || 12)}"></label>
+      <label>IPC acumulado (%)<input id="ar-rj-pct-${c.id}" inputmode="decimal" placeholder="Ej. 4,5"></label>
+      <label>Nuevo canon ($; si lo dejas vacío se calcula con el IPC)<input id="ar-rj-canon-${c.id}" inputmode="numeric"></label></div>
+      <div class="acciones"><button class="btn sec" type="button" data-n="ar-reajuste" data-id="${c.id}">Guardar reajuste</button></div></fieldset>` : "";
+    const rjs = (c.reajustes || []).slice().sort((a, b) => (a.desde < b.desde ? -1 : 1));
+    return `<div class="caja"><h2>${esc(nombreArriendo(c))} ${c.estado === "vigente" ? "" : '<span class="etiqueta cerrado">terminado</span>'}</h2>
+      <p class="ayuda">${esc(c.arrendador)}${c.rut ? ` (${esc(c.rut)})` : ""} · ${esc(c.inmueble)}${c.uso ? ` · ${esc(c.uso)}` : ""}<br>Canon base $${clp(c.canon)} · vigencia ${fmtFecha(c.inicio)} al ${fmtFecha(c.termino)} · paga dentro de los primeros ${c.dia_pago} días · documento: ${c.documento === "sin" ? "ninguno (sin IVA)" : c.documento === "exenta" ? "factura exenta" : "factura afecta"} · garantía $${clp(c.garantia)} ${garantiaPagada(c) ? "(registrada)" : c.garantia > 0 ? "(sin registrar)" : ""}</p>
+      ${rjs.length ? `<p class="ayuda">Reajustes: ${rjs.map((r) => `desde ${nombrePeriodo(r.desde)} $${clp(r.canon)}${r.pct ? ` (IPC ${String(r.pct).replace(".", ",")} %)` : ""}${ro ? "" : ` <button class="btn enlace" type="button" data-n="ar-quitar-rj" data-id="${c.id}" data-desde="${r.desde}">quitar</button>`}`).join(" · ")}</p>` : ""}
+      ${al.map((t) => `<div class="aviso">${esc(t)}</div>`).join("")}
+      ${pagoForm}${rjForm}
+      <div class="tabla"><table><thead><tr><th>Mes</th><th class="num">Canon</th><th class="num">Pagado</th><th class="num">Por pagar</th><th>Estado</th></tr></thead><tbody>${filas || '<tr><td colspan="5" class="vacio">El contrato aún no comienza.</td></tr>'}</tbody></table></div>
+      <div class="acciones">${puedeEditar(`<button class="btn sec" type="button" data-n="ar-editar" data-id="${c.id}">Editar contrato</button> <button class="btn sec" type="button" data-n="ar-pedir-eliminar" data-id="${c.id}">Eliminar</button>`)}</div>
+      ${S.confirmar === "arriendo:" + c.id ? `<div class="aviso">¿Eliminar este contrato? Los asientos ya registrados no se borran. <button class="btn" type="button" data-n="ar-eliminar" data-id="${c.id}">Sí, eliminar</button> <button class="btn sec" type="button" data-n="cancelar-confirmacion">No</button></div>` : ""}</div>`;
+  };
+  const lista = S.arriendos.slice().sort((a, b) => (a.estado === b.estado ? (a.inicio < b.inicio ? -1 : 1) : a.estado === "vigente" ? -1 : 1));
+  return `${cabecera("Arriendos", "")}
+  <p class="ayuda">Contratos de arriendo que paga la empresa (local, bodega, oficina). El módulo recuerda el canon de cada mes, los reajustes, la garantía y qué meses están pagados, y arma el asiento de pago. Si la empresa no arrienda nada, no hace falta usarlo.</p>
+  ${ae ? formularioArriendo(ae) : `<div class="acciones">${puedeEditar(`<button class="btn" type="button" data-n="nuevo-arriendo">+ Nuevo contrato</button>`)}<button class="btn sec" type="button" data-ir="tributarias">Cuentas tributarias</button></div>`}
+  ${lista.length ? lista.map(tarjeta).join("") : ae ? "" : `<div class="vacio"><p>No hay contratos de arriendo registrados.</p></div>`}`;
+}
+function leerPagoArriendo(id) {
+  const c = arriendoPorId(id);
+  if (!c) return null;
+  const monto = parseMonto($(`#ar-p-monto-${id}`).value || "0");
+  if (Number.isNaN(monto) || monto < 0) { aviso("Monto del arriendo: ingresa un monto en pesos enteros."); return null; }
+  return { c, fecha: $(`#ar-p-fecha-${id}`).value, periodo: $(`#ar-p-per-${id}`).value, monto, garantia: !!$(`#ar-p-gar-${id}`)?.checked };
+}
+function accionArriendo(n, id, t) {
+  switch (n) {
+    case "nuevo-arriendo": S.arriendoEdit = arriendoVacio(); render(); $("#ar-nombre")?.focus(); break;
+    case "ar-editar": { const c = arriendoPorId(id); S.arriendoEdit = { ...c, canon: String(c.canon), garantia: String(c.garantia), aviso_dias: String(c.aviso_dias), reajuste_meses: String(c.reajuste_meses), dia_pago: String(c.dia_pago) }; render(); window.scrollTo(0, 0); break; }
+    case "ar-cancelar": S.arriendoEdit = null; render(); break;
+    case "ar-pedir-eliminar": S.confirmar = "arriendo:" + id; render(); break;
+    case "ar-eliminar": {
+      const c = arriendoPorId(id);
+      if (pagosArriendo(c).length || garantiaPagada(c)) { S.confirmar = null; render(); aviso("El contrato tiene pagos o garantía contabilizados: elimina primero esos asientos, o márcalo como terminado."); break; }
+      ocupado(async () => { await S.almacen.del(`empresas/${S.eid}/arriendos/${id}`); S.confirmar = null; render(); aviso("Contrato eliminado."); }, "No se pudo eliminar el contrato"); break;
+    }
+    case "ar-pagar": {
+      const p = leerPagoArriendo(id);
+      if (!p) break;
+      try { const r = propuestaPagoArriendo(p.c, p); abrirPropuesta(r.fecha, r.glosa, r.lineas, r.texto, r.extra); }
+      catch (e) { if (e instanceof ErrorRcv) aviso(e.message); else throw e; }
+      break;
+    }
+    case "ar-reajuste": {
+      const c = arriendoPorId(id), desde = $(`#ar-rj-desde-${id}`).value, pct = decimal($(`#ar-rj-pct-${id}`).value), manual = parseMonto($(`#ar-rj-canon-${id}`).value || "0");
+      if (!/^\d{4}-\d{2}$/.test(desde) || desde <= c.inicio.slice(0, 7)) return aviso("Ingresa el mes desde el cual rige el reajuste, posterior al inicio del contrato.");
+      if ((c.reajustes || []).some((r) => r.desde >= desde)) return aviso("Ya hay un reajuste en ese mes o uno posterior.");
+      if (Number.isNaN(manual) || manual < 0) return aviso("Nuevo canon: ingresa un monto en pesos enteros.");
+      if (pct != null && (Number.isNaN(pct) || pct < -50 || pct > 100)) return aviso("El IPC debe ser un porcentaje, por ejemplo 4,5.");
+      const base = canonArriendo(c, periodoAnterior(desde)), canon = manual > 0 ? manual : pct != null ? Math.round(base * (1 + pct / 100)) : 0;
+      if (canon <= 0) return aviso("Ingresa el IPC acumulado o el nuevo canon.");
+      if (pagosArriendo(c).some((x) => x.periodo >= desde)) return aviso("Ya hay pagos contabilizados desde ese mes: elimina primero esos asientos.");
+      ocupado(async () => { await S.almacen.set(`empresas/${S.eid}/arriendos/${id}`, { ...c, reajustes: [...(c.reajustes || []), { desde, canon, ...(pct != null ? { pct } : {}) }] }); render(); aviso(`Reajuste guardado: desde ${nombrePeriodo(desde)} el canon es $${clp(canon)}.`); }, "No se pudo guardar el reajuste"); break;
+    }
+    case "ar-quitar-rj": {
+      const c = arriendoPorId(id), desde = t.dataset.desde;
+      if (pagosArriendo(c).some((x) => x.periodo >= desde)) return aviso("Ya hay pagos contabilizados desde ese mes: elimina primero esos asientos.");
+      ocupado(async () => { await S.almacen.set(`empresas/${S.eid}/arriendos/${id}`, { ...c, reajustes: (c.reajustes || []).filter((r) => r.desde !== desde) }); render(); aviso("Reajuste quitado."); }, "No se pudo quitar el reajuste"); break;
+    }
+  }
+}
 
 function periodoActivos() {
   if (!S.afPeriodo || S.afPeriodoEid !== S.eid) { S.afPeriodo = periodoRcvInicial(); S.afPeriodoEid = S.eid; }
@@ -8274,6 +8474,7 @@ document.addEventListener("click", (ev) => {
   if (t.dataset.n.startsWith("djd-")) leerDjDecl();
   const r = S.rentaEdit;
   switch (t.dataset.n) {
+    case "nuevo-arriendo": case "ar-editar": case "ar-cancelar": case "ar-pedir-eliminar": case "ar-eliminar": case "ar-pagar": case "ar-reajuste": case "ar-quitar-rj": accionArriendo(t.dataset.n, id, t); break;
     case "nuevo-activo": S.activoEdit = activoVacio(); render(); $("#af-nombre")?.focus(); break;
     case "editar-activo": { const a = activoPorId(id); S.activoEdit = { ...a, vida_anios: String(a.vida_normal_meses / 12) }; render(); window.scrollTo(0, 0); break; }
     case "cancelar-activo": S.activoEdit = null; render(); break;
@@ -8471,6 +8672,7 @@ document.addEventListener("submit", (ev) => {
   if (!f) return;
   switch (f.dataset.form) {
     case "n-activo": ev.preventDefault(); guardarActivo(); break;
+    case "n-arriendo": ev.preventDefault(); guardarArriendo(); break;
     case "n-trabajador": ev.preventDefault(); guardarTrabajador(); break;
     case "n-parametros": ev.preventDefault(); guardarParametros(); break;
     case "n-recordatorio": { ev.preventDefault(); const texto = $("#rec-texto").value.trim(), fecha = $("#rec-fecha").value; if (!texto || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) { aviso("Escribe el recordatorio y su fecha."); break; }
@@ -9110,7 +9312,7 @@ function cambiarEmpresa(id) {
   S.desuscribirF29?.(); S.desuscribirF29 = null; S.f29Borradores = []; S.f29 = null;
   S.desuscribirRem.forEach((f) => f?.()); S.desuscribirRem = []; S.socios = []; S.sueldos = []; S.honorarios = []; S.remPeriodo = null;
   S.desuscribirNx.forEach((f) => f?.()); S.desuscribirNx = [];
-  S.activos = []; S.depreciaciones = []; S.trabajadores = []; S.liquidaciones = []; S.finiquitos = []; S.caja = []; S.finiqEdit = null; S.vacFecha = null; S.vacTrab = null; S.resPeriodo = null; S.renta = []; S.f22 = []; S.f22_borr = []; S.f22bMan = null; S.previred = []; S.previred_borr = []; S.previred_plan = []; S.dj_decl = []; S.djBorrador = null; S.asistencia = []; S.asisBorrador = null;
+  S.activos = []; S.depreciaciones = []; S.arriendos = []; S.arriendoEdit = null; S.trabajadores = []; S.liquidaciones = []; S.finiquitos = []; S.caja = []; S.finiqEdit = null; S.vacFecha = null; S.vacTrab = null; S.resPeriodo = null; S.renta = []; S.f22 = []; S.f22_borr = []; S.f22bMan = null; S.previred = []; S.previred_borr = []; S.previred_plan = []; S.dj_decl = []; S.djBorrador = null; S.asistencia = []; S.asisBorrador = null;
   S.activoEdit = null; S.trabEdit = null; S.contratoVer = null; S.liqVer = null; S.prevEdit = null; S.rentaEdit = null; S.afPeriodo = null; S.liqPeriodo = null;
   S.periodosAnio = null; S.cierreAnio = null; S.apertura = null;
   S.lista = []; S.cargandoAsientos = !!id; S.periodo = null; S.filtros = { anio: null, mes: "", texto: "", tipo: "", agrupar: false }; S.mayorCuenta = "";
@@ -9135,11 +9337,11 @@ function cambiarEmpresa(id) {
     S[col] = lista;
     if (["sueldos", "honorarios", "f29"].includes(S.vista) && !S.ocupado) render();
   }, () => {}));
-  const vistasNx = { activos: ["activos"], depreciaciones: ["activos"], trabajadores: ["rrhh", "dj"], liquidaciones: ["rrhh", "dj", "renta"], finiquitos: ["rrhh", "dj"], caja: ["caja", "inicio", "resumen"], renta: [], f22: ["renta"], f22_borr: ["renta"], previred: ["rrhh"], previred_borr: ["rrhh"], previred_plan: ["rrhh"], dj_decl: ["dj"], asistencia: ["rrhh"] };
+  const vistasNx = { activos: ["activos"], depreciaciones: ["activos"], arriendos: ["arriendos", "cierremes"], trabajadores: ["rrhh", "dj"], liquidaciones: ["rrhh", "dj", "renta"], finiquitos: ["rrhh", "dj"], caja: ["caja", "inicio", "resumen"], renta: [], f22: ["renta"], f22_borr: ["renta"], previred: ["rrhh"], previred_borr: ["rrhh"], previred_plan: ["rrhh"], dj_decl: ["dj"], asistencia: ["rrhh"] };
   S.desuscribirNx = Object.keys(vistasNx).map((col) => S.almacen.onCol(`empresas/${id}/${col}`, (lista) => {
     if (id !== S.eid) return;
     S[col] = lista;
-    if (vistasNx[col].includes(S.vista) && !S.ocupado && !S.activoEdit && !S.trabEdit && !S.prevEdit) render();
+    if (vistasNx[col].includes(S.vista) && !S.ocupado && !S.activoEdit && !S.arriendoEdit && !S.trabEdit && !S.prevEdit) render();
   }, () => {}));
   S.desuscribirF29 = S.almacen.onCol(`empresas/${id}/f29`, (lista) => {
     if (id !== S.eid) return;
@@ -9198,6 +9400,7 @@ document.addEventListener("click", (ev) => {
       await liberarLiquidados(ed.id);
       await liberarRemuneraciones(ed.id);
       await liberarDepreciacion(ed.id);
+      await liberarArriendo(ed.id);
       if (mesCerrado(ed.fechaOriginal)) await registrarCambio("Eliminación", describirAsiento(n, ed.fechaOriginal, ed.glosaOriginal), [ed.fechaOriginal.slice(0, 7)], ed.motivo);
       S.edit = null; ir("asientos"); aviso(`Asiento N° ${n} eliminado.`);
     }, "No se pudo eliminar el asiento"); break;
