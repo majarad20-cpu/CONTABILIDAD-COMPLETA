@@ -1788,6 +1788,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     r.ppm = [por("ppm").estado, por("ppm").monto === ppmDelMes("2051-05") && por("ppm").monto > 0];
     S.lista = [...base, asi("2051-05-31", "COBRO DE CLIENTES MAYO 2051", [{ cuenta: id("1.1.02"), debe: 2380000, haber: 0 }, { cuenta: id("1.1.04"), debe: 0, haber: 2380000 }])];
     r.cmSinArrastre = (() => { const fb = S.f29Borradores; S.f29Borradores = [{ id: "2051-05", codigos: { "504": 0 }, entradas: {} }]; const x = propuestasAsientosMes("2051-05").find((q) => q.k === "cm"); S.f29Borradores = fb; return [x.estado, /no arrastró/.test(x.detalle)]; })();
+    r.sinArrastreIva = (() => { const fb = S.f29Borradores, l0 = S.lista; S.lista = [...base, asi("2051-05-31", "X", [])].slice(0, 3); S.f29Borradores = [{ id: "2051-05", codigos: { "504": 0 }, entradas: {} }]; const P3 = propuestasAsientosMes("2051-05"); const nt = P3.find((q) => q.k === "ivaneto"); const o = [P3.find((q) => q.k === "ivacred").estado, P3.find((q) => q.k === "ivadeb").estado, nt.estado]; S.f29Borradores = fb; S.lista = l0; return o; })();
     r.registrado = propuestasAsientosMes("2051-05").find((x) => x.k === "cobro").estado;
     S.utm = su; S.utm = { ...su, "2051-05": 70000 };
     const sinUtm = propuestasAsientosMes("2051-05").find((x) => x.k === "cm"); r.sinUtm = [sinUtm.estado, sinUtm.falta];
@@ -1808,6 +1809,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("los asientos del mes proponen ajustes de IVA, corrección monetaria y costo con los saldos del mes, y mandan cobros y pagos al módulo de documentos", asm.montos, [["cobro", "modulo", 0], ["pago", "modulo", 0], ["cm", "propuesta", 2299], ["ivacred", "propuesta", 190000], ["ivadeb", "propuesta", 380000], ["costo", "propuesta", 1000000]]);
   igual("con IVA por pagar (débito mayor que crédito y remanente) no se ajusta contra Remanente: se propone IVA débito contra IVA crédito por el valor del crédito", asm.debTope, ["noaplica", "noaplica", "propuesta", 190000, [["2.1.10", 190000, 0], ["1.1.09", 0, 190000]]]);
   igual("si el F29 del mes no arrastró el remanente anterior, no se propone su corrección monetaria", asm.cmSinArrastre, ["noaplica", true]);
+  igual("si el F29 no arrastró el remanente anterior, un mes con IVA débito mayor que el crédito es mes con IVA por pagar aunque haya remanente en libros", asm.sinArrastreIva, ["noaplica", "noaplica", "propuesta"]);
   igual("la provisión de PPM sale del F29 del mes", asm.ppm, ["propuesta", true]);
   igual("un asiento ya hecho en el mes se marca como registrado y sin UTM se pide el valor", [asm.registrado, asm.sinUtm], ["registrado", ["falta", ["2051-06"]]]);
   igual("la pantalla ofrece las propuestas con botón a Cobros y Pagos, y «Ver en el editor» abre el asiento con su glosa", [asm.filas, asm.botonModulo, asm.editor], [5, ["Registrar cobros", "Registrar pagos"], ["editor", "C. MONETARIA REMANENTE IVA CF MAYO 2051", 2]]);
