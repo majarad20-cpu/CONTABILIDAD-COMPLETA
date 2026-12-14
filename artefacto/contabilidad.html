@@ -439,7 +439,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.21.1";
+const VERSION = "2.22.0";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -4365,7 +4365,7 @@ function vistaF29Estado() {
   <div class="barra"><label>Período tributario<input type="month" id="f29-periodo" value="${periodo}"></label></div>`;
   if (!b) return `${cab}<div class="caja vacio"><p>El F29 de ${esc(nombrePeriodo(periodo))} todavía no está guardado. Calcula el borrador y pulsa «Guardar borrador» para poder marcarlo como declarado${esSimplificada() ? " y registrar su pago" : ""}.</p>
     <div class="acciones"><button class="btn" type="button" data-pestana="f29:mes">Ir al borrador</button></div></div>`;
-  const c = b.codigos || {}, ret = (c["151"] || 0) + (c["48"] || 0);
+  const c = b.codigos || {}, ret = (c["151"] || 0) + (c["48"] || 0), decl = estadoDeclaracionF29(b), pago = estadoPagoF29(b, periodo);
   return `${cab}
   <div class="tarjetas">
     <div class="tarjeta"><span>Total a pagar (91)</span><strong>$${clp(c["91"] || 0)}</strong></div>
@@ -4373,11 +4373,16 @@ function vistaF29Estado() {
     <div class="tarjeta"><span>PPM (62)</span><strong>$${clp(c["62"] || 0)}</strong></div>
     <div class="tarjeta"><span>Retenciones (151 + 48)</span><strong>$${clp(ret)}</strong></div>
     <div class="tarjeta"><span>Remanente (77)</span><strong>$${clp(c["77"] || 0)}</strong></div>
-    <div class="tarjeta"><span>Estado</span><strong>${b.declarado ? "Declarado" : "Borrador"}</strong></div>
+    <div class="tarjeta ${decl.clase === "ok" ? "" : ""}"><span>Declaración</span><strong>${esc(decl.texto)}</strong></div>
+    <div class="tarjeta ${pago.clase === "mal" ? "neg" : ""}"><span>Pago</span><strong>${esc(pago.texto)}</strong></div>
   </div>
-  <p class="ayuda">Guardado el ${b.guardado_en ? fechaHora(b.guardado_en) : "—"}. ${esSimplificada() ? "" : "En contabilidad completa el pago se registra con un asiento (glosa «PAGO F29 …» con el folio) en Registro → Asientos. "}Para ver o editar el cálculo, ve a «Borrador» o al «Historial».</p>
-  ${panelPagoAsientoF29(b, periodo)}
-  ${formEstadoF29(b, periodo)}`;
+  <p class="ayuda">Guardado el ${b.guardado_en ? fechaHora(b.guardado_en) : "—"}. Para ver o editar el cálculo, ve a «Borrador» o al «Historial».</p>
+  <h2>1. Declaración en el SII</h2>
+  <p class="ayuda">Marcar el F29 como declarado, con su folio y su fecha, solo deja constancia del cumplimiento tributario del mes: <strong>no crea ningún asiento ni movimiento contable</strong>. Un F29 declarado sin pago queda así.</p>
+  ${formEstadoF29(b, periodo, { titulo: "Estado y observaciones", conPago: false })}
+  <h2>2. Pago</h2>
+  <p class="ayuda">El pago es un hecho aparte: se registra cuando se paga, en su fecha, con su asiento${esSimplificada() ? " (línea del libro de caja)" : ""}. Si el total a pagar es $0, no hay pago que registrar.</p>
+  ${esSimplificada() ? panelPagoSimpleF29(b, periodo) : panelPagoAsientoF29(b, periodo)}`;
 }
 
 function vistaF29Historial() {
@@ -4390,24 +4395,53 @@ function vistaF29Historial() {
   return `${cabecera("Historial de borradores del F29", `${lista.length} guardado${lista.length === 1 ? "" : "s"}`)}
   ${panelPagoHistorialF29()}
   <div class="barra">${filtroAnio("hist-f29-anio", aniosDe(S.f29Borradores.map((b) => ({ periodo: b.id }))), anio)}${botonesExportar()}</div>
-  ${lista.length ? `<div class="tabla"><table><thead><tr><th>Período</th><th class="num">Débitos</th><th class="num">Créditos</th><th class="num">IVA det.</th><th class="num">Remanente</th><th class="num">PPM</th><th class="num">Retenciones</th><th class="num">Total a pagar</th><th>Estado</th><th>Folio F29</th><th>Declarado el</th>${esSimplificada() ? "<th>Pago en el libro</th>" : ""}<th>Guardado</th><th></th></tr></thead>
+  ${lista.length ? `<div class="tabla"><table><thead><tr><th>Período</th><th class="num">Débitos</th><th class="num">Créditos</th><th class="num">IVA det.</th><th class="num">Remanente</th><th class="num">PPM</th><th class="num">Retenciones</th><th class="num">Total a pagar</th><th>Estado</th><th>Folio F29</th><th>Declarado el</th><th>Pago</th><th>Guardado</th><th></th></tr></thead>
     <tbody>${lista.map((b) => `<tr class="clic" data-ver-f29="${esc(b.id)}"><td>${mesCap(b.id)}</td><td class="num">${clp(c(b, "538"))}</td><td class="num">${clp(c(b, "537"))}</td><td class="num">${clp(c(b, "89"))}</td>
       <td class="num">${clp(c(b, "77"))}</td><td class="num">${clp(c(b, "62"))}</td><td class="num">${clp(c(b, "151") + c(b, "48"))}</td><td class="num"><strong>${clp(c(b, "91"))}</strong></td>
       <td>${b.declarado ? `<span class="etiqueta">declarado${c(b, "91") ? "" : " · sin pago"}</span>` : '<span class="etiqueta cerrado">borrador</span>'}</td>
-      <td class="cod">${esc(b.folio_sii || "")}</td><td>${b.fecha_declaracion ? fmtFecha(b.fecha_declaracion) : ""}</td>${esSimplificada() ? `<td>${textoPagoF29(b, true)}</td>` : ""}<td>${b.guardado_en ? fmtFecha(b.guardado_en.slice(0, 10)) : ""}</td>
+      <td class="cod">${esc(b.folio_sii || "")}</td><td>${b.fecha_declaracion ? fmtFecha(b.fecha_declaracion) : ""}</td><td>${textoPagoF29(b, true)}</td><td>${b.guardado_en ? fmtFecha(b.guardado_en.slice(0, 10)) : ""}</td>
       <td><button class="btn enlace" type="button" data-ver-f29="${esc(b.id)}">Ver</button></td></tr>`).join("")}</tbody>
     <tfoot><tr class="total"><td>Total</td>${["538", "537", "89"].map((k) => `<td class="num">${clp(lista.reduce((s, b) => s + c(b, k), 0))}</td>`).join("")}<td></td>
-      <td class="num">${clp(lista.reduce((s, b) => s + c(b, "62"), 0))}</td><td class="num">${clp(lista.reduce((s, b) => s + c(b, "151") + c(b, "48"), 0))}</td><td class="num">${clp(lista.reduce((s, b) => s + c(b, "91"), 0))}</td><td colspan="${esSimplificada() ? 5 : 4}"></td></tr></tfoot></table></div>`
+      <td class="num">${clp(lista.reduce((s, b) => s + c(b, "62"), 0))}</td><td class="num">${clp(lista.reduce((s, b) => s + c(b, "151") + c(b, "48"), 0))}</td><td class="num">${clp(lista.reduce((s, b) => s + c(b, "91"), 0))}</td><td colspan="5"></td></tr></tfoot></table></div>`
     : `<div class="caja vacio"><p>Todavía no hay borradores guardados. En la pestaña «Borrador», calcula el F29 y pulsa «Guardar borrador».</p></div>`}`;
 }
 
 /* Estado del pago de un F29 en el libro de caja (contabilidad simplificada), para el historial. */
+/* Declarar y pagar son hechos distintos: marcar un F29 como declarado solo deja constancia del cumplimiento tributario y no crea ningún asiento; el pago registra el suyo aparte (asiento, o línea del libro de caja). */
+function asientosPagoF29(periodo) {
+  const re = `PAGO F29 ${mesMayus(periodo)}`;
+  return S.lista.filter((a) => String(a.glosa || "").toUpperCase().includes(re));
+}
+/* Lo que salió del banco en un asiento de pago (la línea de Banco), no el total del asiento. */
+function pagadoDeAsiento(a) {
+  const ct = cuentasTributarias(), banco = ct.f29_banco || ct.banco_cobros;
+  const h = a.lineas.filter((l) => l.cuenta === banco).reduce((s, l) => s + (l.haber || 0) - (l.debe || 0), 0);
+  return h > 0 ? h : Math.max(0, ...a.lineas.map((l) => l.haber || 0));
+}
+function estadoDeclaracionF29(b) {
+  return b.declarado ? { clave: "declarada", texto: `declarada${b.fecha_declaracion ? ` el ${fmtFecha(b.fecha_declaracion)}` : ""}${b.folio_sii ? ` · folio ${b.folio_sii}` : ""}`, clase: "ok" } : { clave: "pendiente", texto: "pendiente de declarar", clase: "aviso" };
+}
+function estadoPagoF29(b, periodo) {
+  const m = montosPagoF29(b);
+  if (esSimplificada()) {
+    const h = pagosRegistradosF29(periodo);
+    if (!m.total) return { clave: "sin_pago", texto: "sin pago (total $0)", clase: "ok" };
+    if (h.length) return { clave: "registrado", texto: `pagado el ${fmtFecha(h.map((x) => x.fecha).sort()[0])}`, clase: "ok" };
+    return { clave: "sin_registrar", texto: "sin registrar", clase: "aviso" };
+  }
+  const as = asientosPagoF29(periodo), vinc = b.pago_asiento ? S.lista.find((x) => x.id === b.pago_asiento) : null;
+  if (as.length > 1) return { clave: "duplicado", texto: `posible duplicado: ${as.length} asientos de pago`, clase: "mal", asientos: as };
+  if (vinc || as.length === 1) { const a = vinc || as[0]; return { clave: "registrado", texto: `pagado el ${fmtFecha(vinc ? b.fecha_pago || a.fecha : a.fecha)} · asiento N° ${a.numero}${vinc ? "" : " (sin vincular)"}`, clase: "ok", asiento: a, vinculado: !!vinc }; }
+  if (!m.total) return { clave: "sin_pago", texto: "sin pago (total $0)", clase: "ok" };
+  return { clave: "sin_registrar", texto: "sin registrar", clase: "aviso" };
+}
 function textoPagoF29(b, conBoton = false) {
-  if (!esSimplificada() || !b.declarado) return b.declarado ? "" : "—";
-  if (!montosPagoF29(b).total) return "sin pago";
-  const hecho = pagosRegistradosF29(b.id);
-  if (hecho.length) return `pagado el ${fmtFecha(hecho.map((m) => m.fecha).sort()[0])}`;
-  return conBoton && S.puedeEscribir ? `<button class="btn enlace" type="button" data-accion="f29-pago-abrir" data-periodo="${esc(b.id)}">Registrar pago</button>` : "por pagar";
+  const simp = esSimplificada();
+  if (simp && !b.declarado) return "—";
+  const e = estadoPagoF29(b, b.id);
+  if (e.clave === "sin_pago") return "sin pago";
+  if (e.clave === "sin_registrar") return conBoton && S.puedeEscribir && simp ? `<button class="btn enlace" type="button" data-accion="f29-pago-abrir" data-periodo="${esc(b.id)}">Registrar pago</button>` : "por pagar";
+  return e.texto;
 }
 function panelPagoHistorialF29() {
   const p = S.f29Pago, b = p && borradorF29(p.periodo);
@@ -4459,13 +4493,13 @@ function vistaF29Guardado(periodo) {
   ${formEstadoF29(b, periodo)}`;
 }
 
-function formEstadoF29(b, periodo) {
-  return `<form class="caja" data-form="f29-guardado"><h2>Estado y observaciones</h2>
+function formEstadoF29(b, periodo, { titulo = "Estado y observaciones", conPago = true } = {}) {
+  return `<form class="caja" data-form="f29-guardado"><h2>${esc(titulo)}</h2>
     <div class="form"><label class="check"><input type="checkbox" id="fg-declarado" ${b.declarado ? "checked" : ""} ${S.puedeEscribir ? "" : "disabled"}> Declarado en el SII</label>
       <label>Fecha de declaración<input type="date" id="fg-fecha" value="${esc(b.fecha_declaracion || "")}" ${S.puedeEscribir ? "" : "readonly"}></label>
       <label>Folio del F29 en el SII<input id="fg-folio" value="${esc(b.folio_sii || "")}" ${S.puedeEscribir ? "" : "readonly"}></label></div>
     <label class="campo-largo">Observaciones<textarea id="fg-obs" rows="3" ${S.puedeEscribir ? "" : "readonly"}>${esc(b.observacion || "")}</textarea></label>
-    ${panelPagoF29Guardado(b, periodo)}
+    ${conPago ? panelPagoF29Guardado(b, periodo) : ""}
     ${puedeEditar(`<div class="acciones"><button class="btn" type="submit">Guardar estado</button>
       ${S.confirmar === "f29" ? `<span class="confirmar"><span>¿Eliminar el borrador de ${nombrePeriodo(periodo)}? El mes siguiente ya no tomará su remanente.</span><button class="btn peligro" type="button" data-accion="eliminar-f29">Sí, eliminar</button><button class="btn sec" type="button" data-accion="cancelar-confirmacion">No</button></span>`
         : `<button class="btn enlace" type="button" data-accion="pedir-eliminar-f29">Eliminar borrador</button>`}</div>`)}
@@ -4519,9 +4553,19 @@ function proponerPagoF29() {
     abrirPropuesta(fecha, r.glosa, r.lineas, `Pago del F29 de ${nombrePeriodo(periodo)}${r.modo ? `: ${r.modo}` : ""}. Se paga al banco $${clp(r.pagado)}${r.pagado !== r.esperado ? ` (el F29 dice $${clp(r.esperado)}: revisa la diferencia)` : ""}.`, { f29Periodo: periodo, f29Pagado: r.pagado });
   } catch (e) { if (e instanceof ErrorRcv) aviso(e.message); else throw e; }
 }
+/* Pago en contabilidad simplificada, separado de la declaración: reutiliza el registro del pago en el libro de caja. */
+function panelPagoSimpleF29(b, periodo) {
+  const e = estadoPagoF29(b, periodo), m = montosPagoF29(b), hecho = pagosRegistradosF29(periodo);
+  if (e.clave === "sin_pago") return `<section class="caja"><p class="ayuda"><strong>Este F29 no tiene nada que pagar</strong> (total $0): no hay pago que registrar en el libro de caja.</p></section>`;
+  if (e.clave === "registrado") return `<section class="caja"><p><span class="etiqueta">pagado</span> ${hecho.length} línea(s) en el libro de caja por $${clp(hecho.reduce((x, l) => x + l.monto, 0))}, ${esc(e.texto)}.</p></section>`;
+  return `${panelPagoHistorialF29()}<section class="caja"><p class="ayuda">Total a pagar $${clp(m.total)}, sin registrar en el libro de caja.</p>${S.puedeEscribir && !S.f29Pago ? `<div class="acciones"><button class="btn" type="button" data-accion="f29-pago-abrir" data-periodo="${esc(periodo)}">Registrar el pago…</button></div>` : ""}</section>`;
+}
 function panelPagoAsientoF29(b, periodo) {
   if (esSimplificada()) return "";
-  const m = montosPagoF29(b), a = b.pago_asiento && S.lista.find((x) => x.id === b.pago_asiento);
+  const m = montosPagoF29(b), est = estadoPagoF29(b, periodo), a = est.vinculado ? est.asiento : null;
+  if (est.clave === "duplicado") return `<section class="caja"><div class="aviso"><strong>Posible duplicado:</strong> hay ${est.asientos.length} asientos de pago del F29 de ${esc(nombrePeriodo(periodo))}: ${est.asientos.map((x) => `<button class="btn enlace" type="button" data-asiento="${esc(x.id)}">N° ${x.numero} (${esc(fmtFecha(x.fecha))}, $${clp(pagadoDeAsiento(x))})</button>`).join(" · ")}. Revisa cuál corresponde y elimina el que sobre desde Asientos. No se ofrece registrar otro pago mientras haya más de uno.</div></section>`;
+  if (est.clave === "registrado" && !est.vinculado) return `<section class="caja"><p><span class="etiqueta">pagado</span> el ${esc(fmtFecha(est.asiento.fecha))}: asiento <button class="btn enlace" type="button" data-asiento="${esc(est.asiento.id)}">N° ${est.asiento.numero}</button> por $${clp(pagadoDeAsiento(est.asiento))} (lo que salió del banco), hecho a mano y sin vincular a este F29. No se ofrece registrar otro pago, para evitar duplicados.</p>
+    ${S.puedeEscribir ? `<div class="acciones"><button class="btn" type="button" data-n="f29-vincular-pago" data-id="${esc(est.asiento.id)}">Vincular a este F29</button></div>` : ""}</section>`;
   if (a) return `<section class="caja"><h2>Pago del F29</h2><p><span class="etiqueta">pagado</span> el ${fmtFecha(b.fecha_pago || a.fecha)} por $${clp(b.pago_total ?? a.total)} · <button class="btn enlace" type="button" data-asiento="${esc(a.id)}">Asiento N° ${a.numero}</button></p></section>`;
   if (!S.puedeEscribir) return "";
   if (!m.total) return `<section class="caja"><h2>Pago del F29</h2><p class="ayuda">Este F29 no tiene nada que pagar (total $0): no hay asiento de pago.</p></section>`;
@@ -4683,8 +4727,8 @@ function pasosCierreMes(periodo) {
   }
   paso("f29_dec", "F29 declarado en el SII", b?.declarado, b?.declarado ? `Declarado${b.fecha_declaracion ? ` el ${fmtFecha(b.fecha_declaracion)}` : ""}${b.folio_sii ? ` · folio ${b.folio_sii}` : ""}` : "Falta marcarlo como declarado con su folio", `f29:estado:${periodo}`, "Declaración y pago", `${sig}-20`);
   if (b && montos.total) {
-    const pagado = simp ? pagosRegistradosF29(periodo).length > 0 : !!(b.pago_asiento && S.lista.some((x) => x.id === b.pago_asiento));
-    paso("f29_pago", "F29 pagado", pagado, pagado ? "Pago registrado" : `Falta registrar el pago de $${clp(montos.total)}`, `f29:estado:${periodo}`, "Registrar el pago", `${sig}-20`);
+    const ep = estadoPagoF29(b, periodo), pagado = ep.clave === "registrado";
+    paso("f29_pago", "F29 pagado", pagado, pagado ? `Pago registrado (${ep.texto})` : ep.clave === "duplicado" ? ep.texto : `Falta registrar el pago de $${clp(montos.total)}`, `f29:estado:${periodo}`, "Registrar el pago", `${sig}-20`);
   }
   paso("cerrado", "Mes cerrado", mesCerrado(fin), mesCerrado(fin) ? "El mes está cerrado: no admite cambios" : "Cuando todo esté listo, cierra el mes para que no se modifique", "periodos::", "Cierre de meses");
   return pasos;
@@ -4722,8 +4766,8 @@ function panelPagoF29Guardado(b, periodo) {
   if (hecho.length) return `<div class="aviso ok">Pago registrado en el libro de caja: ${hecho.length} línea(s), $${clp(hecho.reduce((x, l) => x + l.monto, 0))}${hecho[0].fecha ? ` el ${fmtFecha(hecho[0].fecha)}` : ""}.</div>`;
   const filas = [["IVA determinado", m.iva], ["PPM", m.ppm], ["Retención de 2ª categoría", m.ret], ["Impuesto único de 2ª categoría", m.iusc]].filter(([, v]) => v);
   return `<fieldset class="caja" ${S.puedeEscribir ? "" : "disabled"}><legend>Pago en el libro de caja</legend>
-    <p class="ayuda">Total a pagar $${clp(m.total)}: ${filas.map(([t, v]) => `${t} $${clp(v)}`).join(" · ")}. Si lo marcas, al guardar el estado el pago queda registrado en el libro de caja con el folio y la fecha de pago.</p>
-    <div class="form"><label class="check"><input type="checkbox" id="fg-pago" ${b.declarado ? "" : "checked"}> Registrar el pago en el libro de caja al guardar</label>
+    <p class="ayuda">Total a pagar $${clp(m.total)}: ${filas.map(([t, v]) => `${t} $${clp(v)}`).join(" · ")}. Solo si marcas la casilla, al guardar el estado el pago queda registrado en el libro de caja con el folio y la fecha de pago; si no, se guarda únicamente la declaración.</p>
+    <div class="form"><label class="check"><input type="checkbox" id="fg-pago"> Registrar también el pago en el libro de caja al guardar (si no, solo se guarda la declaración)</label>
       <label>Fecha de pago<input type="date" id="fg-fecha-pago" value="${esc(b.fecha_declaracion || hoy())}" ${ro}></label>
       <label>Intereses y multas ($, si pagaste con atraso)<input id="fg-multa" inputmode="numeric" placeholder="0" ${ro}></label></div></fieldset>`;
 }
@@ -8347,6 +8391,8 @@ document.addEventListener("click", (ev) => {
     case "pdf-certificado": { const tr = trabajadorPorId(id); ocupado(async () => { aviso("Generando PDF…"); await descargarBlob(`certificado_trabajo_${nombreSeguro(tr.nombre)}.pdf`, await pdfCertificado(tr), "Certificado descargado."); }, "No se pudo generar el certificado"); break; }
     case "previred-pagar": registrarPagoPrevired(); break;
     case "f29-pagar-asiento": proponerPagoF29(); break;
+    case "f29-vincular-pago": { const per = periodoEstadoF29(), b = borradorF29(per), a = S.lista.find((x) => x.id === id);
+      if (b && a) ocupado(async () => { await S.almacen.set(`empresas/${S.eid}/f29/${per}`, { ...b, pagado: true, fecha_pago: a.fecha, pago_asiento: a.id, pago_total: pagadoDeAsiento(a) }); render(); aviso(`Asiento N° ${a.numero} vinculado al pago del F29 de ${nombrePeriodo(per)}.`); }, "No se pudo vincular el asiento"); break; }
     case "liq-todas": abrirLiquidacion(id, docsLiquidables(S.rcvPeriodo, id).map((d) => d.id), ultimoDia(S.rcvPeriodo)); break;
     case "liq-elegir": abrirSeleccionLiq(id); break;
     case "liq-despues": S.liqPregunta = null; render(); break;
