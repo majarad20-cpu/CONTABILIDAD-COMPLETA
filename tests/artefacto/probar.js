@@ -2005,6 +2005,24 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("en compras se registra el pago de la misma forma, todo o nada", lq.compra, ["PAGO DE PROVEEDORES MARZO 2053", "COMPRA"]);
   igual("en contabilidad simplificada el módulo no aplica", lq.simple, [0, ""]);
 
+  console.log("Libro Diario: franja de cada mes");
+  const ld = await page.evaluate(async () => {
+    const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), r = {}, sl = S.lista, e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id;
+    await BD.setEmpresa(S.eid, { ...e0, ejercicio: 2054, inicio_actividades: "2054-01-01", cerrados: { "2054-01": "2054-02-05T00:00:00Z" } }); await w(250);
+    const mk = (aid, n, fecha, glosa, monto) => ({ id: aid, numero: n, fecha, glosa, lineas: [{ cuenta: id("1.1.02"), debe: monto, haber: 0 }, { cuenta: id("4.1.01"), debe: 0, haber: monto }], total: monto, apertura: false, cierre: false, creado: n });
+    S.lista = [mk("d1", 1, "2054-01-05", "UNO", 1000), mk("d2", 2, "2054-01-20", "DOS", 2000), mk("d3", 3, "2054-02-10", "TRES", 500), mk("d4", 4, "2054-03-31", "CUATRO", 700), mk("d5", 5, "2054-03-31", "CINCO", 300)];
+    const p = periodo(); const ant = [p.desde, p.hasta]; p.desde = "2054-01-01"; p.hasta = "2054-03-31";
+    S.vista = "diario"; render(); await w();
+    const bandas = [...document.querySelectorAll("tr.mes-sep")].map((x) => x.textContent.replace(/\s+/g, " ").trim());
+    const orden = [...document.querySelectorAll("tr.mes-sep, tr.cab-asiento")].map((x) => (x.classList.contains("mes-sep") ? "M" : "A")).join("");
+    r.bandas = bandas; r.orden = orden;
+    p.desde = ant[0]; p.hasta = ant[1];
+    await BD.setEmpresa(S.eid, e0); await w(250); S.lista = sl; ir("inicio");
+    return r;
+  });
+  igual("el Libro Diario abre cada mes con una franja que lo nombra, con la cantidad de asientos y el total del mes", ld.bandas, ["ENERO 2054 · 2 asientos · Debe $3.000 · mes cerrado", "FEBRERO 2054 · 1 asiento · Debe $500", "MARZO 2054 · 2 asientos · Debe $1.000"]);
+  igual("la franja va antes del primer asiento de cada mes y no se repite dentro del mes", ld.orden, "MAAMAMAA");
+
   console.log("F29 declarado: registrar el pago en el libro de caja y F29 sin pago");
   const pg = await page.evaluate(async () => {
     const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), r = {};
