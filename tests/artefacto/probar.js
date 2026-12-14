@@ -1902,6 +1902,21 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("el cierre del mes exige el arriendo del mes: pagado en diciembre, pendiente en enero y sin paso fuera del contrato", ar.cierre, [true, false, undefined]);
   igual("eliminar el asiento libera el pago y la garantía del contrato", ar.libera, [0, false]);
 
+  console.log("F22: pestañas según régimen");
+  const prRen = await page.evaluate(async () => {
+    const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), r = {};
+    const tabs = () => [...document.querySelectorAll('[data-pestana^="renta:"]')].map((b) => b.dataset.pestana.split(":")[1]);
+    try {
+      for (const [k, reg] of [["d8", "Pro Pyme transparente (14 D N° 8)"], ["d3", "Pro Pyme general (14 D N° 3)"], ["a", "Régimen general semi integrado (14 A)"]]) {
+        await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", regimen: reg }); await w(250);
+        S.pestana.renta = "registros"; S.vista = "renta"; render(); await w();
+        r[k] = [tabs().includes("registros"), /Registros de rentas empresariales/.test(document.querySelector("main").innerText) && k === "d8"];
+      }
+    } catch (e) { r.err = e.message; }
+    S.pestana.renta = undefined; await BD.setEmpresa(S.eid, e0); await w(300); ir("inicio");
+    return r; });
+  igual("en Pro Pyme transparente (14 D N° 8) no aparece la pestaña de registros de rentas empresariales; en 14 D N° 3 y 14 A sí", [prRen.err, prRen.d8, prRen.d3, prRen.a], [undefined, [false, false], [true, false], [true, false]]);
+
   console.log("Cierre del mes guiado");
   const cmo = await page.evaluate(async () => {
     const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id, sl = S.lista, sr = S.rcv, sb = S.f29Borradores, sa = S.activos, st = S.trabajadores, sp = S.previred;
