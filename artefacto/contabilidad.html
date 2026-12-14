@@ -439,7 +439,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.26.0";
+const VERSION = "2.27.0";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -7609,7 +7609,7 @@ function htmlCalculoRenta(r, c) {
   return `<div class="tabla"><table><tbody>${f("Resultado contable del ejercicio", c.er.resultado)}
     ${f("(+) Agregados automáticos", c.agregadosAuto)}${f("(+) Agregados manuales", c.agregados - c.agregadosAuto)}${f("(−) Deducciones automáticas", c.deduccionesAuto)}${f("(−) Deducciones manuales", c.deducciones - c.deduccionesAuto)}
     ${f("Renta líquida imponible antes de la pérdida", c.antes, "sub")}${c.perdidaUsada ? f("(−) Pérdida tributaria de años anteriores imputada (valor histórico)", c.perdidaUsada) : ""}
-    ${f("Renta líquida imponible", c.rli, "total")}${c.incentivo ? f("(−) Incentivo al ahorro (art. 14 letra E)", c.incentivo) + f("Base imponible afecta a IDPC", c.baseAfecta, "total") : ""}${f(`Impuesto de primera categoría (${comaDecimal(r.tasa)} %)${r.regimen === "d8" ? " · no se paga en el régimen transparente" : ""}`, c.idpc)}</tbody></table></div>`;
+    ${f(r.regimen === "d8" ? "Base imponible a asignar a los propietarios (código 1630)" : "Renta líquida imponible", c.rli, "total")}${r.regimen === "d8" ? "" : (c.incentivo ? f("(−) Incentivo al ahorro (art. 14 letra E)", c.incentivo) + f("Base imponible afecta a IDPC", c.baseAfecta, "total") : "") + f(`Impuesto de primera categoría (${comaDecimal(r.tasa)} %)`, c.idpc)}</tbody></table></div>`;
 }
 function htmlFinalRenta(r, c) {
   return `<div class="tabla"><table><tbody><tr><td>Impuesto de primera categoría</td><td class="num">${clp(c.idpc)}</td></tr><tr><td>(−) Créditos</td><td class="num">${clp(c.creditos)}</td></tr>
@@ -7646,7 +7646,7 @@ function htmlRegistros(r, c) {
 }
 const PESTANAS_RENTA = [["operacion", "Operación renta"], ["rli", "Renta líquida imponible"], ["cpt", "Capital propio tributario"], ["registros", "Registros de rentas empresariales"], ["previa", "Información previa"], ["borrador", "Borrador F22"], ["declarado", "Historial de F22"]];
 /* En el régimen Pro Pyme transparente (14 D N° 8) no hay registros de rentas empresariales: la pestaña no se muestra. */
-const pestanasRentaDe = (r) => (r.regimen !== "d8" ? PESTANAS_RENTA : PESTANAS_RENTA.filter(([k]) => k !== "registros").flatMap(([k, t]) => (k === "borrador" ? PESTANAS_F22_D8 : [[k, t]])));
+const pestanasRentaDe = (r) => (r.regimen !== "d8" ? PESTANAS_RENTA : PESTANAS_RENTA.filter(([k]) => k !== "registros").flatMap(([k, t]) => (k === "borrador" ? pestanasF22D8(r) : [[k, t]])));
 const pestanaRentaActual = (r) => { const t = pestanaActual("renta", "rli"); return pestanasRentaDe(r).some(([k]) => k === t) ? t : "rli"; };
 function encabezadoRenta(r, c, t) {
   const anios = aniosDesde(S.lista.map((a) => a.fecha), empresa().ejercicio, S.renta.map((x) => x.id));
@@ -7668,6 +7668,13 @@ const pieRenta = (r) => `${puedeEditar(`<div class="acciones"><button class="btn
 /* ---------- F22 declarado: las cifras que se presentaron al SII, por año comercial, comparadas con el borrador calculado ---------- */
 /* Códigos que se registran de cada F22 declarado, con las glosas del formulario del SII. */
 function camposF22() {
+  if (regimenSugerido() === "d8") {
+    const g8 = Object.fromEntries([...F22_D8_R22, ...F22_D8_R23].map(([cd, n]) => [cd, n]));
+    Object.assign(g8, { 122: "Total del activo", 123: "Total del pasivo", 1051: "Retención del IA sobre rentas asignadas (línea 78)", 1645: "PPM puestos a disposición de los propietarios (línea 99)" });
+    const sec8 = [["Recuadro 22 · Ingresos", [1600, 1819, 1601, 1602, 1603, 1604, 1605, 1606, 1607, 1608, 1609, 1610]], ["Recuadro 22 · Egresos", [1611, 1612, 1613, 1614, 1820, 1615, 1616, 1617, 1618, 1620, 1621, 1622, 1624, 1625, 1626, 1627, 1628, 1909, 1629]], ["Recuadro 22 · Base imponible", [1630]],
+      ["Recuadro 23 · CPTS", [1580, 1582, 1573, 1574, 1575, 1712, 1713, 1714, 1576, 1715, 1577, 1716, 1578, 1584, 1585, 1581, 1583]], ["Datos de balance", [122, 123]], ["Impuestos y PPM", [1051, 1645]]];
+    return sec8.map(([t, ks]) => [t, ks.map((cd) => [String(cd), g8[cd] || String(cd)])]);
+  }
   const g = Object.fromEntries([...F22_R17, ...F22_R18, ...F22_R19].map(([cd, n]) => [cd, n]));
   Object.assign(g, { 122: "Total del activo", 123: "Total del pasivo", 1451: "RAI: remanente del ejercicio anterior o saldo inicial", 1459: "RAI: reversos y/o disminuciones del ejercicio", 1463: "RAI: aumentos del ejercicio (propios)", 1475: "RAI: retiros, dividendos o remesas imputados a los registros", 1484: "RAI: remanente del ejercicio siguiente",
     1496: "SAC: remanente del ejercicio anterior o saldo inicial", 1513: "SAC: IDPC e IPE base imponible generada en el ejercicio", 1540: "SAC: asignado a remesas, retiros o dividendos", 1564: "SAC: remanente del ejercicio siguiente", 18: "IDPC Pro Pyme: base imponible", 20: "IDPC Pro Pyme: impuesto de primera categoría", 31: "Total de impuestos determinados",
@@ -7700,11 +7707,14 @@ function cuerpoF22(r) {
     ["Registro RAI", "Recuadro 20: rentas afectas a impuestos finales.", [["RAI inicial (1451)", (x) => dato(x, 1451), "num"], ["Aumentos del ejercicio (1463)", (x) => dato(x, 1463), "num"], ["Retiros imputados (1475)", (x) => dato(x, 1475), "num"], ["RAI final (1484)", (x) => dato(x, 1484), "num"]]],
     ["Registro SAC", "Recuadro 21: saldo acumulado de créditos.", [["SAC inicial (1496)", (x) => dato(x, 1496), "num"], ["IDPC generado (1513)", (x) => dato(x, 1513), "num"], ["Asignado a retiros (1540)", (x) => dato(x, 1540), "num"], ["SAC final (1564)", (x) => dato(x, 1564), "num"]]],
     ["Retiros y capital aportado", "Lo repartido a los socios y el capital histórico.", [["Retiros del año", retiros, "num"], ["Capital aportado histórico (1494)", (x) => dato(x, 1494), "num"]]]];
+  const categoriasD8 = [categorias[0], ["Base imponible (recuadro 22)", "Lo percibido y pagado del año.", [["Ingresos (1610)", (x) => dato(x, 1610), "num"], ["Egresos (1629)", (x) => dato(x, 1629), "num"], ["Base a asignar (1630)", (x) => dato(x, 1630), "num"]]],
+    ["Capital propio tributario (recuadro 23)", "CPTS de transparencia y datos de balance.", [["CPTS inicial (1580)", (x) => dato(x, 1580), "num"], ["CPTS final (1581)", (x) => dato(x, 1581), "num"], ["CPTS negativo final (1583)", (x) => dato(x, 1583), "num"], ["Total del activo (122)", (x) => dato(x, 122), "num"], ["Total del pasivo (123)", (x) => dato(x, 123), "num"]]],
+    ["PPM", "PPM puesto a disposición de los propietarios.", [["PPM (1645)", (x) => dato(x, 1645), "num"]]], ["Retiros", "Lo repartido a los propietarios.", [["Retiros del año (1576)", (x) => dato(x, 1576), "num"]]]];
   const categoria = ([titulo, nota, cols]) => `<section class="caja"><h3>${titulo}</h3><p class="ayuda">${nota}</p><div class="tabla"><table><thead><tr><th>Año comercial</th>${cols.map(([n, , t]) => `<th class="${t === "num" ? "num" : ""}">${n}</th>`).join("")}</tr></thead><tbody>
       ${lista.map((x) => `<tr class="clic ${x.id === String(r.anio) ? "sel" : ""}" data-n="f22-ver" data-id="${esc(x.id)}"><td><strong>${esc(x.id)}</strong></td>${cols.map(([, f, t]) => `<td class="${t || ""}">${f(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`;
   const historial = declarados.length ? `<section class="caja"><h2>Historial de F22 declarados</h2>
     <div class="barra"><label>Mostrar<select id="f22-filtro"><option value="todos" ${filtro === "todos" ? "selected" : ""}>Todos los años (${declarados.length})</option>${declarados.map((x) => `<option value="${esc(x.id)}" ${filtro === x.id ? "selected" : ""}>Año comercial ${esc(x.id)}</option>`).join("")}</select></label></div>
-    <p class="ayuda">Un F22 por línea, tal como se declaró y pagó en el SII, ordenado por categoría. Haz clic en un año para ver su detalle por línea o editarlo. Las diferencias con los borradores se revisan en la pestaña Borrador F22.</p></section>${categorias.map(categoria).join("")}` : `<section class="caja"><h2>Historial de F22 declarados</h2><p class="ayuda">Aún no hay F22 declarados guardados. Registra abajo el de cada año comercial, con su folio, sus cifras y su pago.</p></section>`;
+    <p class="ayuda">Un F22 por línea, tal como se declaró y pagó en el SII, ordenado por categoría. Haz clic en un año para ver su detalle por línea o editarlo. Las diferencias con los borradores se revisan en la pestaña Borrador F22.</p></section>${(r.regimen === "d8" ? categoriasD8 : categorias).map(categoria).join("")}` : `<section class="caja"><h2>Historial de F22 declarados</h2><p class="ayuda">Aún no hay F22 declarados guardados. Registra abajo el de cada año comercial, con su folio, sus cifras y su pago.</p></section>`;
   const ficha = d ? `<section class="caja"><h2>F22 del año comercial ${r.anio}: detalle por línea</h2>
     <p class="ayuda">Folio ${esc(d.folio || "sin folio")}${d.fecha_presentacion ? ` · presentado el ${fmtFecha(d.fecha_presentacion)}` : ""} · ${p.fecha ? `pagado el ${fmtFecha(p.fecha)}${p.monto != null ? ` por $${clp(p.monto)}` : ""}${p.comprobante ? ` (${esc(p.comprobante)})` : ""}` : (cod[305] ?? 0) < 0 ? "con saldo a favor" : "pago aún sin registrar"}.${d.observacion ? ` Observaciones: ${esc(d.observacion)}` : ""}</p>
     ${camposF22().map(([t, l]) => { const f = l.filter(([k]) => cod[k] != null); return f.length ? `<h3>${t}</h3><div class="tabla"><table><thead><tr><th>Código</th><th>Concepto</th><th class="num">Declarado</th></tr></thead><tbody>${f.map(([k, n]) => `<tr><td class="cod">${k}</td><td>${esc(n)}</td><td class="num">${clp(cod[k])}</td></tr>`).join("")}</tbody></table></div>` : ""; }).join("")}</section>` : "";
@@ -7788,20 +7798,22 @@ function infoPreviaF22(anio, r, c) {
   secciones.push({ titulo: "6. Honorarios (código 1412)", nota: "Las boletas de honorarios recibidas y la retención que se declara en el F29.", filas: [honBr, honRet, f151, dif("Retención de boletas menos F29", honRet, f151), f("Honorarios contabilizados", "Sistema", mov(ct.honorarios_gasto, "debe"))] });
   const afRcv = f("Registro de compras: activo fijo (neto)", "SII", rcv("COMPRA", (d) => (d.activo_fijo ? d.neto + d.exento : 0))), afFic = f("Fichas de activo fijo adquiridas en el mes (costo)", "Sistema", arr((m, p) => S.activos.filter((a) => a.fecha_adq.slice(0, 7) === p).reduce((t, a) => t + a.costo, 0)));
   secciones.push({ titulo: "7. Activo fijo (código 1413)", nota: "Las fichas pueden incluir costos que no vienen en la factura, como derechos de transferencia o inscripción.", filas: [afRcv, afFic, dif("Fichas menos registro de compras", afFic, afRcv), f("Activo fijo contabilizado (cargos a la cuenta de maquinarias)", "Sistema", mov(ct.compras_activo_fijo, "debe"))] });
-  const previo = f22Declarado(anio - 1)?.codigos || {}, perdidaPrev = (previo[1440] || 0) < 0 ? -previo[1440] : 0;
-  const saldos = [[1445, "CPT o CPTS positivo inicial", previo[1545] ?? null, c.cpt.inicial], [1426, "Pérdidas tributarias de ejercicios anteriores", Object.keys(previo).length ? perdidaPrev : null, r.perdida_anterior || 0],
+  const previo = f22Declarado(anio - 1)?.codigos || {}, d8 = r.regimen === "d8", perdidaPrev = d8 ? ((previo[1630] || 0) < 0 ? -previo[1630] : 0) : (previo[1440] || 0) < 0 ? -previo[1440] : 0;
+  const saldos = d8 ? [[1580, "CPT o CPTS positivo inicial", previo[1581] ?? null, c.cpt.inicial], [1627, "Pérdidas tributarias de ejercicios anteriores", Object.keys(previo).length ? perdidaPrev : null, r.perdida_anterior || 0]] : [[1445, "CPT o CPTS positivo inicial", previo[1545] ?? null, c.cpt.inicial], [1426, "Pérdidas tributarias de ejercicios anteriores", Object.keys(previo).length ? perdidaPrev : null, r.perdida_anterior || 0],
     [1451, "RAI: saldo inicial", previo[1484] ?? null, c.reg.raiIni], [1496, "SAC: saldo inicial", previo[1564] ?? null, c.reg.sacIni]];
-  const propuesta = {
+  const propuesta = d8 ? { 1600: Math.max(ventasRcv.total, f29neto.total), 1645: ppmF29.total, 1580: previo[1581] ?? null, 1627: Object.keys(previo).length ? perdidaPrev : null } : {
     1400: Math.max(ventasRcv.total, f29neto.total), 1904: ppmF29.total, 1445: previo[1545] ?? null, 1426: Object.keys(previo).length ? perdidaPrev : null };
+  if (d8) { const MAP = { 1400: 1600, 1409: 1614, 1411: 1616, 1412: 1617, 1413: 1618, 1415: 1620, 1419: 1622, 1424: 1625, 1426: 1627, 1445: 1580, 1545: 1581, 1904: 1645 }, a8 = (t) => (t ? t.replace(/\b(1400|1409|1411|1412|1413|1415|1419|1424|1426|1445|1545|1904)\b/g, (m) => MAP[m]) : t); for (const sec of secciones) { sec.titulo = a8(sec.titulo); if (sec.nota) sec.nota = a8(sec.nota); for (const fl of sec.filas) fl.nombre = a8(fl.nombre); } }
   return { secciones, saldos, propuesta, previo: Object.keys(previo).length > 0, ventasRcv, f29neto, ppmF29 };
 }
 function cuerpoPreviaF22(r, c) {
   const P = infoPreviaF22(r.anio, r, c), man = manualF22(r.anio), b = calcularBorradorF22(r, c, man), k = b.codigos, d = f22Declarado(r.anio), cod = d?.codigos || {};
+  if (r.regimen === "d8") Object.assign(k, valoresF22D8(r, c, k));
   const MS = MESES_CORTOS, num = (v) => (v == null ? "" : clp(v));
   const celda = (v, fila) => (fila.dif ? (v == null ? "" : v ? `<strong>${clp(v)}</strong>` : "✓") : v ? clp(v) : "");
   const tabla = (sec) => `<div class="tabla ancha"><table><thead><tr><th>Concepto</th><th>Fuente</th>${MS.map((m) => `<th class="num">${m}</th>`).join("")}<th class="num">Total año</th></tr></thead><tbody>
     ${sec.filas.map((fila) => `<tr class="${fila.dif ? "sub" : ""}"><td>${esc(fila.nombre)}</td><td>${esc(fila.fuente)}</td>${fila.meses.map((v) => `<td class="num">${celda(v, fila)}</td>`).join("")}<td class="num"><strong>${fila.total == null ? "" : fila.dif ? (fila.total ? clp(fila.total) : "✓") : clp(fila.total)}</strong></td></tr>`).join("")}</tbody></table></div>`;
-  const resumen = [[1400, "Ingresos del giro percibidos: el mayor entre el registro de ventas y el F29", P.propuesta[1400]], [1904, "PPM: F29 del año", P.propuesta[1904]], [1445, "CPT o CPTS positivo inicial: el final del F22 anterior", P.propuesta[1445]], [1426, "Pérdidas de ejercicios anteriores: la del F22 anterior", P.propuesta[1426]]];
+  const resumen = r.regimen === "d8" ? [[1600, "Ingresos del giro percibidos: el mayor entre el registro de ventas y el F29", P.propuesta[1600]], [1645, "PPM: F29 del año", P.propuesta[1645]], [1580, "CPT o CPTS positivo inicial: el final del F22 anterior", P.propuesta[1580]], [1627, "Pérdidas de ejercicios anteriores: la del F22 anterior", P.propuesta[1627]]] : [[1400, "Ingresos del giro percibidos: el mayor entre el registro de ventas y el F29", P.propuesta[1400]], [1904, "PPM: F29 del año", P.propuesta[1904]], [1445, "CPT o CPTS positivo inicial: el final del F22 anterior", P.propuesta[1445]], [1426, "Pérdidas de ejercicios anteriores: la del F22 anterior", P.propuesta[1426]]];
   const sinF29 = Array.from({ length: 12 }, (_, i) => `${r.anio}-${String(i + 1).padStart(2, "0")}`).filter((p) => !S.f29Borradores.some((x) => x.id === p)).map((p) => mesCap(p));
   return `<section class="caja"><h2>Información previa al F22 · año comercial ${r.anio} (año tributario ${r.anio + 1})</h2>
     <p class="ayuda">Antes de armar el borrador: qué información tiene el SII sobre la empresa (registro de ventas y compras, F29, DJ 1887, boletas y Previred, según lo que cargaste) y qué dicen los libros, mes a mes y totalizado por año. Las filas «SII» salen de lo cargado desde el SII; las filas «Sistema», de la contabilidad. Las filas de diferencia marcan ✓ cuando coinciden.</p>
@@ -7809,7 +7821,7 @@ function cuerpoPreviaF22(r, c) {
     ${esSimplificada() ? `<div class="aviso">Contabilidad simplificada: las filas «Sistema» salen de los asientos, que esta empresa no lleva; usa el libro de caja.</div>` : ""}</section>
   <section class="caja"><h3>Propuesta del SII para el F22, con la información cargada</h3><div class="tabla"><table><thead><tr><th>Código</th><th>Concepto</th><th class="num">Propuesta del SII</th><th class="num">Borrador del sistema</th><th class="num">Diferencia</th><th class="num">F22 declarado</th></tr></thead><tbody>
     ${resumen.map(([cd, gl, v]) => `<tr><td class="cod">${cd}</td><td>${esc(gl)}</td><td class="num">${num(v)}</td><td class="num">${num(k[cd])}</td><td class="num">${v == null ? "" : (k[cd] || 0) - v ? `<strong>${clp((k[cd] || 0) - v)}</strong>` : "✓"}</td><td class="num">${cod[cd] != null ? clp(cod[cd]) : ""}</td></tr>`).join("")}</tbody></table></div>
-    <p class="ayuda">${P.previo ? "Los saldos iniciales vienen del F22 declarado del año anterior." : "No hay un F22 declarado del año anterior: los saldos iniciales quedan en blanco."} El SII no propone los gastos (1409, 1411, 1412, 1413); esas filas se comparan abajo con sus fuentes.</p></section>
+    <p class="ayuda">${P.previo ? "Los saldos iniciales vienen del F22 declarado del año anterior." : "No hay un F22 declarado del año anterior: los saldos iniciales quedan en blanco."} El SII no propone los gastos (${r.regimen === "d8" ? "1614, 1616, 1617, 1618" : "1409, 1411, 1412, 1413"}); esas filas se comparan abajo con sus fuentes.</p></section>
   <section class="caja"><h3>Saldos iniciales según el F22 anterior y según el sistema</h3><div class="tabla"><table><thead><tr><th>Código</th><th>Concepto</th><th class="num">F22 anterior (propuesta SII)</th><th class="num">Sistema</th><th class="num">Diferencia</th></tr></thead><tbody>
     ${P.saldos.map(([cd, gl, a, s]) => `<tr><td class="cod">${cd}</td><td>${esc(gl)}</td><td class="num">${num(a)}</td><td class="num">${num(s)}</td><td class="num">${a == null ? "" : (s || 0) - a ? `<strong>${clp((s || 0) - a)}</strong>` : "✓"}</td></tr>`).join("")}</tbody></table></div></section>
   ${P.secciones.map((sec) => `<section class="caja"><h3>${esc(sec.titulo)}</h3>${tabla(sec)}${sec.nota ? `<p class="ayuda">${esc(sec.nota)}</p>` : ""}</section>`).join("")}`;
@@ -7879,6 +7891,13 @@ const F22_D8_IMP = [["78", "Retención del IA sobre rentas asignadas empresas ac
 /* Pestañas del F22 de la Pro Pyme transparente: una por recuadro, en el orden del formulario. */
 const PESTANAS_F22_D8 = [["borrador", "Resumen F22"], ["r5", "R5 · Crédito ingreso diferido"], ["r6", "R6 · Datos informativos"], ["r7", "R7 · Ingreso diferido"], ["r10", "R10 · Depreciación"], ["r22", "R22 · Base imponible"], ["r23", "R23 · CPTS"], ["r24", "R24 · Préstamos tasa 0 %"], ["imp", "Impuestos y PPM"]];
 const TABS_F22_D8 = PESTANAS_F22_D8.map(([k]) => k).filter((k) => k !== "borrador");
+/* R5, R7, R10 y R24 son opcionales: se muestran si tienen datos (declarados, comentarios o depreciación acelerada) o si se piden en el Resumen. */
+function pestanasF22D8(r) {
+  const cods = { r5: F22_D8_R5.map((x) => x[0]), r7: F22_D8_R7.filas.flatMap((x) => x[2]), r10: F22_D8_R10.map((x) => x[0]), r24: F22_D8_R24.map((x) => x[0]) };
+  const man = manualF22(r.anio), cod = f22Declarado(r.anio)?.codigos || {};
+  const tiene = (k) => cods[k].some((cd) => man.decl[cd] != null || man.coment[cd] || cod[cd] != null) || (k === "r10" && S.activos.some((a) => a.acelerada));
+  return PESTANAS_F22_D8.filter(([k]) => !cods[k] || S.f22D8Opc || tiene(k));
+}
 const F22_D8_TITULOS = { r5: "RECUADRO N° 5 : CRÉDITO POR INGRESO DIFERIDO PROPIETARIOS DE EMPRESAS RÉGIMEN TRANSPARENCIA TRIBUTARIA, ART. 14 LETRA D) N°8 LIR", r6: "RECUADRO N° 6 : DATOS INFORMATIVOS", r7: "RECUADRO N° 7 : INGRESO DIFERIDO Y SALDOS PENDIENTES DE AMORTIZACIÓN",
   r10: "RECUADRO N° 10 : DEPRECIACIÓN", r22: "RECUADRO N° 22 : BASE IMPONIBLE RÉGIMEN DE TRANSPARENCIA TRIBUTARIA (ART. 14 LETRA D) N° 8 LIR) · PERCIBIDO O PAGADO", r23: "RECUADRO N° 23 : CPTS RÉGIMEN DE TRANSPARENCIA TRIBUTARIA (ART. 14 LETRA D) N° 8 LIR)",
   r24: "RECUADRO N° 24 : PAGO PRÉSTAMOS TASA 0% PERCIBIDOS EN EL AÑO COMERCIAL 2020 Y/O 2021 (PRÉSTAMOS SOLIDARIOS DEL ESTADO)", imp: "IMPUESTOS ANUALES A LA RENTA Y DEDUCCIONES" };
@@ -8001,12 +8020,16 @@ function datosOperacionRenta(r, c) {
     ["DJ 1887 del año anterior (sueldos)", S.dj_decl.some((x) => x.id === `1887_${anio - 1}`), S.dj_decl.some((x) => x.id === `1887_${anio - 1}`) ? "Cargada y comparable con las remuneraciones." : `No está cargada la DJ 1887 del año comercial ${anio - 1}.`],
     ["DJ 1879 del año anterior (honorarios)", !bhe || S.dj_decl.some((x) => x.id === `1879_${anio - 1}`), bhe ? (S.dj_decl.some((x) => x.id === `1879_${anio - 1}`) ? "Cargada." : `Hubo ${bhe} boleta(s) de honorarios en ${anio - 1} y no está cargada la DJ 1879.`) : `Sin boletas de honorarios en ${anio - 1}: no aplica.`],
     ["DJ 1948 del año anterior (retiros)", !retAnt.length || retAnt.every((x) => x.rut), retAnt.length ? `${retAnt.length} retiro(s) por $${clp(sumaDe(retAnt, "monto"))} en ${anio - 1}${retAnt.every((x) => x.rut) ? ", con RUT del beneficiario." : ", con RUT pendiente."}` : `Sin retiros en ${anio - 1}.`]];
+  if (r.regimen === "d8") {
+    const i = dj.findIndex((x) => x[0].startsWith("DJ 1948")), suma = r.propietarios.reduce((t, p) => t + (p.porcentaje || 0), 0);
+    if (i >= 0) dj[i] = ["Propietarios y participación (renta atribuida)", r.propietarios.length > 0 && Math.abs(suma - 100) < 0.001, r.propietarios.length ? `${r.propietarios.length} propietario(s), ${comaDecimal(suma)} % de participación.` : "No hay propietarios registrados: la renta se atribuye a ellos."];
+  }
   for (const [n, ok, det] of dj) if (!ok) pend.push(`${n}: ${det}`);
   const rc = sumaDe(retirosContables(anio), "monto"), rl = sumaDe(r.retiros, "monto");
   if (rc !== rl) pend.push(`Retiros del año: la contabilidad tiene $${clp(rc)} y la lista de la renta $${clp(rl)}.`);
   if (r.regimen === "d3" && r.f22.incentivo == null) pend.push("Falta decidir el incentivo al ahorro (código 1432).");
   const saldos = [["CPTS inicial", prev?.cpt_final], ["Capital aportado", prev?.capital_final], ["RAI inicial", prev?.rai_final], ["REX inicial", prev?.rex_final], ["SAC inicial", prev?.sac_final], ["Pérdida tributaria de arrastre", prev?.perdida_siguiente]];
-  return { anio, prev, saldos, meses, dj, pend, rc, rl, contabilizados: meses.filter((m) => !m.futuro && m.asientos).length, transcurridos: meses.filter((m) => !m.futuro).length, f29Dec: meses.filter((m) => m.f29 === "declarado").length };
+  return { anio, prev, saldos: r.regimen === "d8" ? saldos.filter(([n]) => ["CPTS inicial", "Capital aportado", "Pérdida tributaria de arrastre"].includes(n)) : saldos, meses, dj, pend, rc, rl, contabilizados: meses.filter((m) => !m.futuro && m.asientos).length, transcurridos: meses.filter((m) => !m.futuro).length, f29Dec: meses.filter((m) => m.f29 === "declarado").length };
 }
 function cuerpoOperacionRenta(r, c) {
   const d = datosOperacionRenta(r, c), ok = (v) => (v ? `<span class="etiqueta">sí</span>` : `<span class="etiqueta cerrado">falta</span>`), nd = `<span class="ayuda">—</span>`;
@@ -8022,8 +8045,8 @@ function cuerpoOperacionRenta(r, c) {
   <h3>Avance del año comercial ${d.anio}</h3>
   <div class="tabla"><table><thead><tr><th>Mes</th><th class="num">Asientos</th><th>F29</th><th>Compras RCV</th><th>Ventas RCV</th><th>Remuneraciones</th><th>Previred</th><th>Depreciación</th></tr></thead><tbody>${d.meses.map((m) => `<tr><td>${mesCap(m.periodo)}</td><td class="num">${m.futuro ? "—" : m.asientos}</td><td>${m.futuro ? nd : f29(m)}</td><td>${celda(m, m.compras)}</td><td>${celda(m, m.ventas)}</td><td>${m.futuro ? nd : m.rem ? `<span class="etiqueta">sí</span>` : nd}</td><td>${m.futuro ? nd : m.previred ? `<span class="etiqueta">sí</span>` : nd}</td><td>${celda(m, m.dep)}</td></tr>`).join("")}</tbody></table></div>
   <h3>Retiros del año</h3>
-  <p class="ayuda">Contabilidad: $${clp(d.rc)} · lista de la renta: $${clp(d.rl)}${d.rc === d.rl ? "." : " (no coinciden: ver Registros de rentas empresariales)."}</p>
-  <p class="ayuda">La renta calculada hoy: base afecta de $${clp(c.baseAfecta)} e IDPC de $${clp(c.idpc)}, con los datos disponibles a la fecha.</p>`;
+  <p class="ayuda">Contabilidad: $${clp(d.rc)} · lista de la renta: $${clp(d.rl)}${d.rc === d.rl ? "." : " (no coinciden: ver " + (r.regimen === "d8" ? "Renta líquida imponible → Retiros" : "Registros de rentas empresariales") + ")."}</p>
+  <p class="ayuda">${r.regimen === "d8" ? `La renta calculada hoy: base a asignar a los propietarios de $${clp(c.rli)}, con los datos disponibles a la fecha.` : `La renta calculada hoy: base afecta de $${clp(c.baseAfecta)} e IDPC de $${clp(c.idpc)}, con los datos disponibles a la fecha.`}</p>`;
 }
 function informeOperacionRenta(r) {
   const c = calcularRenta(r), d = datosOperacionRenta(r, c);
@@ -8068,10 +8091,10 @@ function cuerpoBorradorF22(r, c, tab = "borrador") {
     if (tab === "borrador") {
       const prop = c.atribuida.length ? `<div class="tabla"><table><thead><tr><th>Propietario</th><th>RUT</th><th class="num">Participación (%)</th><th class="num">Base imponible asignada</th></tr></thead><tbody>${c.atribuida.map((p) => `<tr><td>${esc(p.nombre || "")}</td><td>${esc(p.rut || "")}</td><td class="num">${comaDecimal(p.porcentaje)}</td><td class="num">${clp(Math.max(k[1630], 0) * Math.round((p.porcentaje || 0) * 100) / 10000)}</td></tr>`).join("")}</tbody></table></div>` : "";
       return `<section class="caja"><h2>F22 · Pro Pyme transparente (art. 14 letra D N° 8) · año comercial ${r.anio} (año tributario ${r.anio + 1})</h2>
-        <p class="ayuda">La empresa no paga impuesto de primera categoría: la base imponible se asigna a los propietarios, que la declaran en su F22 aunque no retiren. Cada recuadro del formulario está en su pestaña: R5, R6, R7, R10, R22, R23, R24 e Impuestos y PPM.</p>
+        <p class="ayuda">La empresa no paga impuesto de primera categoría: la base imponible se asigna a los propietarios, que la declaran en su F22 aunque no retiren. Cada recuadro del formulario está en su pestaña: R6, R22, R23 e Impuestos y PPM. Los recuadros R5, R7, R10 y R24 son opcionales: aparecen cuando tienen datos o con el botón de abajo.</p>
         ${av.length ? `<div class="aviso"><ul style="margin:.2em 0;padding-left:1.2em">${av.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></div>` : `<div class="aviso ok">Sin observaciones.</div>`}
         <div class="tarjetas"><div class="tarjeta"><span>Base imponible a asignar (1630)</span><strong>$${clp(k[1630])}</strong></div><div class="tarjeta"><span>CPTS final (1581 / 1583)</span><strong>$${clp(k[1581] || -k[1583])}</strong></div><div class="tarjeta"><span>PPM puesto a disposición (1645)</span><strong>$${clp(k[1645])}</strong></div></div>
-        ${prop}${acciones}</section>
+        ${prop}<div class="acciones"><button class="btn sec" type="button" data-n="f22d8-opc">${S.f22D8Opc ? "Ocultar" : "Mostrar"} recuadros opcionales (R5, R7, R10, R24)</button></div>${acciones}</section>
         <p class="ayuda">Borrador referencial calculado desde la contabilidad. Compara siempre con la propuesta del SII y con los recuadros del F22 antes de declarar.</p>`;
     }
     const sinFilas6 = (lista) => lista.reduce((grupos, it) => { if (it[0] === "#") grupos.push({ tit: it[1], lista: [] }); else (grupos.at(-1) || grupos[grupos.push({ tit: "", lista: [] }) - 1]).lista.push(it); return grupos; }, []);
@@ -8183,6 +8206,32 @@ function tablaClasif(r, c) {
       <tr class="titulo"><td colspan="5">Gastos y egresos</td></tr>${tabla(false)}<tr class="sub"><td colspan="3">Egresos considerados (sin los rechazados)</td><td class="num">${clp(e.egresos)}</td><td></td></tr></tbody></table></div>
     <p class="ayuda">Ingresos no renta o exentos: ${clp(e.exentos)} · Gastos rechazados agregados a la base: ${clp(e.rechazados)} · Ajuste neto a la base por esta clasificación: ${clp(e.agr - e.ded)}.</p>`;
 }
+/* Secciones propias de la Pro Pyme transparente (antes estaban en pestañas que este régimen no usa). */
+function htmlRetirosD8(r) {
+  const ro = inputRo(), faltan = retirosFaltantes(r).length;
+  const fila = (x, i) => `<tr><td><input type="date" id="rn-rt-fecha-${i}" value="${esc(x.fecha || "")}" ${ro}></td><td><input id="rn-rt-nom-${i}" value="${esc(x.nombre || "")}" placeholder="Propietario" ${ro}></td><td><input id="rn-rt-rut-${i}" value="${esc(x.rut || "")}" style="width:8.5em" ${ro}></td>
+    <td class="num"><input id="rn-rt-monto-${i}" class="monto" inputmode="numeric" value="${x.monto ? clp(x.monto) : ""}" ${ro}></td><td>${puedeEditar(`<button class="btn enlace" type="button" data-n="rn-del-retiro" data-id="${i}">Quitar</button>`)}</td></tr>`;
+  return `<h2>8. Retiros, remesas y distribuciones del año (código 1576)</h2>
+    <p class="ayuda">Aunque la renta se atribuye a los propietarios retiren o no, lo repartido en el año baja el capital propio tributario simplificado (recuadro 23). Se toman de la cuenta Retiros de la contabilidad (o del libro de caja) o se ingresan a mano.</p>
+    ${r.retiros.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Propietario</th><th>RUT</th><th class="num">Monto</th><th></th></tr></thead><tbody>${r.retiros.map(fila).join("")}<tr class="sub"><td colspan="3">Total retiros del año</td><td class="num">${clp(r.retiros.reduce((t, x) => t + (x.monto || 0), 0))}</td><td></td></tr></tbody></table></div>` : `<p class="ayuda">Sin retiros registrados.</p>`}
+    ${puedeEditar(`<div class="acciones"><button class="btn sec" type="button" data-n="rn-add-retiro">+ Retiro o distribución</button>${faltan ? `<button class="btn sec" type="button" data-n="rn-traer-retiros">Traer retiros de la contabilidad (${faltan})</button>` : ""}</div>`)}`;
+}
+function htmlOtrasEmpresasD8(r) {
+  const ro = inputRo();
+  return `<h2>9. Rentas percibidas de otras empresas (códigos 1604 y 1605)</h2>
+    <p class="ayuda">Retiros, dividendos o participaciones de otras empresas, a valor nominal. En la transparencia forman parte de la base imponible, con su crédito por IDPC.</p>
+    <div class="form"><label>Rentas percibidas de otras empresas ($)<input id="rn-otras-monto" class="monto" inputmode="numeric" value="${r.otras.monto ? clp(r.otras.monto) : ""}" ${ro}></label>
+      <label>Crédito por IDPC de esas rentas ($)<input id="rn-otras-cred" class="monto" inputmode="numeric" value="${r.otras.credito ? clp(r.otras.credito) : ""}" ${ro}><small>Incrementa la base imponible y se imputa contra los impuestos finales (arts. 56 N° 3 y 63).</small></label></div>`;
+}
+function htmlCapitalD8(r) {
+  const ro = inputRo();
+  const fila = (x, i) => `<tr><td><input type="date" id="rn-cm-fecha-${i}" value="${esc(x.fecha || "")}" ${ro}></td><td><input id="rn-cm-con-${i}" value="${esc(x.concepto || "")}" placeholder="Aporte, aumento o devolución de capital" style="width:100%" ${ro}></td>
+    <td class="num"><input id="rn-cm-monto-${i}" class="monto" inputmode="numeric" value="${x.monto ? clp(x.monto) : ""}" ${ro}></td><td>${puedeEditar(`<button class="btn enlace" type="button" data-n="rn-del-capital" data-id="${i}">Quitar</button>`)}</td></tr>`;
+  return `<h3>Aumentos y disminuciones de capital del año (códigos 1574 y 1575)</h3>
+    <p class="ayuda">Aportes efectivos de capital en positivo; devoluciones de capital en negativo.</p>
+    ${r.capital.movimientos.length ? `<div class="tabla"><table><thead><tr><th>Fecha</th><th>Concepto</th><th class="num">Monto</th><th></th></tr></thead><tbody>${r.capital.movimientos.map(fila).join("")}</tbody></table></div>` : `<p class="ayuda">Sin aumentos ni disminuciones de capital.</p>`}
+    ${puedeEditar(`<div class="acciones"><button class="btn sec" type="button" data-n="rn-add-capital">+ Aumento o disminución de capital</button></div>`)}`;
+}
 function cuerpoRli(r, c) {
   const cuentas = (arbol) => arbol.filas.filter((f) => !f.grupo && f.monto).map((f) => `<tr><td class="cod">${esc(f.codigo)}</td><td>${esc(f.nombre)}</td><td class="num">${clp(f.monto)}</td></tr>`).join("");
   const filaManual = (a, i) => `<tr><td><input id="rn-aj-con-${i}" list="dl-${a.tipo}" value="${esc(a.concepto)}" style="width:100%" ${inputRo()}></td>
@@ -8214,7 +8263,7 @@ function cuerpoRli(r, c) {
     <p class="ayuda">Salen de la contabilidad y de las fichas de activo fijo. Desmarca los que no correspondan.</p>${auto}
     ${caja}
     <h2>${baseCaja(r.regimen) ? "4" : "3"}. Otros ajustes manuales</h2>
-    <p class="ayuda">Cada ajuste va a un código del recuadro 17 del F22 en el Borrador: elige el código o deja «Según el concepto».</p>
+    <p class="ayuda">Cada ajuste va a un código del recuadro ${r.regimen === "d8" ? 22 : 17} del F22 en el Borrador: elige el código o deja «Según el concepto».</p>
     <datalist id="dl-agregado">${AJUSTES_SUGERIDOS.agregado.map((x) => `<option value="${esc(x)}">`).join("")}</datalist><datalist id="dl-deduccion">${AJUSTES_SUGERIDOS.deduccion.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
     ${bloqueManual("agregado", "Agregados (aumentan la renta)")}${bloqueManual("deduccion", "Deducciones (la disminuyen)")}
     <h2>${baseCaja(r.regimen) ? "5" : "4"}. Pérdida tributaria de años anteriores</h2>
@@ -8222,19 +8271,23 @@ function cuerpoRli(r, c) {
     <div class="form"><label>Pérdida al 31/12/${r.anio - 1}, valor histórico ($)<input id="rn-perdida" inputmode="numeric" value="${r.perdida_anterior ? clp(r.perdida_anterior) : ""}" ${inputRo()}>
       <small>${rentaPrevia(r.anio)?.perdida_siguiente ? `Según el borrador guardado de ${r.anio - 1}: $${clp(rentaPrevia(r.anio).perdida_siguiente)}.` : "Si no hay borrador del año anterior, ingrésala a mano."}</small></label></div>
     <div id="rn-calculo">${htmlCalculoRenta(r, c)}</div>
-    <h2>${baseCaja(r.regimen) ? "6" : "5"}. Créditos</h2>
+${r.regimen === "d8" ? `<h2>6. PPM puesto a disposición de los propietarios (código 1645)</h2>
+    <p class="ayuda">La empresa transparente no paga impuesto de primera categoría ni usa créditos: el PPM que pagó se pone a disposición de los propietarios.</p>
+    <div class="form"><label>PPM pagados en el año ($)<input id="rn-ppm" inputmode="numeric" placeholder="${clp(c.ppm.total)}" value="${r.ppm_manual == null ? "" : clp(r.ppm_manual)}" ${inputRo()}>
+      <small>Si lo dejas vacío se usan los F29 guardados: $${clp(c.ppm.total)} (código 62).</small></label></div>` : `    <h2>${baseCaja(r.regimen) ? "6" : "5"}. Créditos</h2>
     <div class="form"><label>PPM pagados en el año ($)<input id="rn-ppm" inputmode="numeric" placeholder="${clp(c.ppm.total)}" value="${r.ppm_manual == null ? "" : clp(r.ppm_manual)}" ${inputRo()}>
       <small>Si lo dejas vacío se usan los F29 guardados: $${clp(c.ppm.total)} (código 62).</small></label></div>
     ${r.creditos.length ? `<div class="tabla"><table><tbody>${r.creditos.map((x, i) => `<tr><td><input id="rn-cr-con-${i}" value="${esc(x.concepto)}" placeholder="Ej. Crédito por capacitación SENCE" style="width:100%" ${inputRo()}></td>
       <td class="num"><input id="rn-cr-monto-${i}" class="monto" inputmode="numeric" value="${x.monto ? clp(x.monto) : ""}" ${inputRo()}></td><td>${puedeEditar(`<button class="btn enlace" type="button" data-n="rn-del-credito" data-id="${i}">Quitar</button>`)}</td></tr>`).join("")}</tbody></table></div>` : ""}
     ${puedeEditar(`<div class="acciones"><button class="btn sec" type="button" data-n="rn-add-credito">+ Otro crédito</button></div>`)}
-    <div id="rn-final">${htmlFinalRenta(r, c)}</div>
+    <div id="rn-final">${htmlFinalRenta(r, c)}</div>`}
     <h2>${baseCaja(r.regimen) ? "7" : "6"}. Propietarios${r.regimen === "d8" ? " (atribución de la renta)" : ""}</h2>
     ${r.propietarios.length ? `<div class="tabla"><table><thead><tr><th>Nombre</th><th>RUT</th><th class="num">Participación (%)</th><th class="num">Renta atribuida</th><th></th></tr></thead><tbody>${r.propietarios.map((p, i) => `<tr>
       <td><input id="rn-pr-nom-${i}" value="${esc(p.nombre)}" ${inputRo()}></td><td><input id="rn-pr-rut-${i}" value="${esc(p.rut)}" ${inputRo()}></td>
       <td class="num"><input id="rn-pr-pct-${i}" class="monto" style="width:6em" inputmode="decimal" value="${comaDecimal(p.porcentaje)}" ${inputRo()}></td><td class="num" id="rn-pr-monto-${i}">${clp(c.atribuida[i]?.monto || 0)}</td>
       <td>${puedeEditar(`<button class="btn enlace" type="button" data-n="rn-del-prop" data-id="${i}">Quitar</button>`)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="ayuda">Sin propietarios registrados.</p>`}
     ${puedeEditar(`<div class="acciones"><button class="btn sec" type="button" data-n="rn-add-prop">+ Agregar propietario</button></div>`)}
+    ${r.regimen === "d8" ? htmlRetirosD8(r) + htmlOtrasEmpresasD8(r) : ""}
     <label class="campo-largo">Observaciones<textarea id="rn-obs" rows="2" ${inputRo()}>${esc(r.observacion)}</textarea></label>`;
 }
 
@@ -8245,19 +8298,20 @@ function cuerpoCpt(r, c) {
     <td class="num"><input id="rn-cpt-aj-${x.cuenta.id}" class="monto" inputmode="numeric" value="${x.ajuste ? clp(x.ajuste) : ""}" ${inputRo()} aria-label="Ajuste a valor tributario"></td><td class="num" id="rn-cpt-valor-${x.cuenta.id}">${clp(x.valor)}</td></tr>`).join("");
   const pro = !!k.simplificado;
   return `<h2>${pro ? "Capital propio tributario simplificado" : "Capital propio tributario"} al 31/12/${r.anio}</h2>
-    ${pro ? `<p class="ayuda">En el régimen Pro Pyme (14 D N° 3 y N° 8) el capital propio tributario es <strong>simplificado</strong>: no se determina con el balance sino con el capital inicial, los aportes y retiros del año y los ingresos percibidos menos los egresos pagados (base de caja). Es el valor que va al recuadro 19 del F22 y el que se usa para el RAI. En el régimen 14 A, en cambio, el capital propio sale del balance.</p>` : ""}
+    ${pro ? `<p class="ayuda">En el régimen Pro Pyme (14 D N° 3 y N° 8) el capital propio tributario es <strong>simplificado</strong>: no se determina con el balance sino con el capital inicial, los aportes y retiros del año y los ingresos percibidos menos los egresos pagados (base de caja). ${r.regimen === "d8" ? "Es el valor que va al recuadro 23 del F22 (códigos 1581 o 1583)." : "Es el valor que va al recuadro 19 del F22 y el que se usa para el RAI."} En el régimen 14 A, en cambio, el capital propio sale del balance.</p>` : ""}
     ${pro ? "" : `<p class="ayuda">Capital propio tributario = activos que representan inversión efectiva, a valor tributario, menos el pasivo exigible (art. 41 N° 1 LIR). Quedan fuera los valores intangibles, nominales, transitorios y de orden. El programa parte del balance, propone el tratamiento de cada cuenta por su nombre y calcula el ajuste de los bienes del activo fijo con las fichas. Si una cuenta tiene otro valor tributario, anota la diferencia en «Ajuste». Si es negativo, se informa como CPT negativo.</p>`}
     ${pro ? "" : k.filas.length ? `<div class="tabla"><table><thead><tr><th>Código</th><th>Cuenta</th><th>Tipo</th><th class="num">Saldo contable</th><th>Tratamiento</th><th class="num">Ajuste a valor tributario</th><th class="num">Valor tributario</th></tr></thead><tbody>${filas}</tbody></table></div>`
       : `<div class="caja vacio"><p>No hay saldos de balance en ${r.anio}.</p></div>`}
-    ${pro ? `<div class="form"><label>Otras partidas a agregar al CPTS ($, código 1380)<input id="rn-cpt-agregar" class="monto" inputmode="numeric" value="${r.cptOtras.agregar ? clp(r.cptOtras.agregar) : ""}" ${inputRo()}><small>Partidas que el formulario no tiene como línea propia y que aumentan el capital propio simplificado.</small></label>
-      <label>Otras partidas a deducir del CPTS ($, código 1381)<input id="rn-cpt-deducir" class="monto" inputmode="numeric" value="${r.cptOtras.deducir ? clp(r.cptOtras.deducir) : ""}" ${inputRo()}><small>Partidas que lo disminuyen y no tienen línea propia.</small></label></div>` : ""}
-    ${pro ? `<div class="form"><label>Rentas percibidas de otras empresas ($)<input id="rn-otras-monto" class="monto" inputmode="numeric" value="${r.otras.monto ? clp(r.otras.monto) : ""}" ${inputRo()}><small>Retiros, dividendos o participaciones de otras empresas, a valor nominal. ${r.regimen === "d3" ? "No forman parte de la base, pero suman al capital propio simplificado (letra j)." : "En la transparencia forman parte de la base imponible."}</small></label>
+    ${pro ? `<div class="form"><label>Otras partidas a agregar al CPTS ($, código ${r.regimen === "d8" ? 1584 : 1380})<input id="rn-cpt-agregar" class="monto" inputmode="numeric" value="${r.cptOtras.agregar ? clp(r.cptOtras.agregar) : ""}" ${inputRo()}><small>Partidas que el formulario no tiene como línea propia y que aumentan el capital propio simplificado.</small></label>
+      <label>Otras partidas a deducir del CPTS ($, código ${r.regimen === "d8" ? 1585 : 1381})<input id="rn-cpt-deducir" class="monto" inputmode="numeric" value="${r.cptOtras.deducir ? clp(r.cptOtras.deducir) : ""}" ${inputRo()}><small>Partidas que lo disminuyen y no tienen línea propia.</small></label></div>` : ""}
+    ${pro && r.regimen !== "d8" ? `<div class="form"><label>Rentas percibidas de otras empresas ($)<input id="rn-otras-monto" class="monto" inputmode="numeric" value="${r.otras.monto ? clp(r.otras.monto) : ""}" ${inputRo()}><small>Retiros, dividendos o participaciones de otras empresas, a valor nominal. ${r.regimen === "d3" ? "No forman parte de la base, pero suman al capital propio simplificado (letra j)." : "En la transparencia forman parte de la base imponible."}</small></label>
       ${r.regimen === "d8" ? `<label>Crédito por IDPC de esas rentas ($)<input id="rn-otras-cred" class="monto" inputmode="numeric" value="${r.otras.credito ? clp(r.otras.credito) : ""}" ${inputRo()}><small>Incrementa la base imponible y se imputa contra los impuestos finales (arts. 56 N° 3 y 63).</small></label>` : ""}</div>` : ""}
+    ${r.regimen === "d8" ? htmlCapitalD8(r) : ""}
     <div class="form">${pro ? "" : `<label class="check"><input type="checkbox" id="rn-cpt-af" ${r.cpt.af_auto ? "checked" : ""} ${S.puedeEscribir ? "" : "disabled"}> Ajustar el activo fijo a valor tributario según las fichas (depreciación tributaria)</label>`}
       <label>Capital propio tributario inicial ($, valor al 31/12/${r.anio - 1})<input id="rn-cpt-ini" inputmode="numeric" placeholder="${k.inicialPrevio != null ? clp(k.inicialPrevio) : "0"}" value="${r.cpt.inicial == null ? "" : clp(r.cpt.inicial)}" ${inputRo()}>
         <small>${k.inicialPrevio != null ? `Si lo dejas vacío se usa el registrado en la empresa o el del borrador guardado de ${r.anio - 1}.` : `No hay borrador de ${r.anio - 1}: ingrésalo a mano (negativo si el capital propio era negativo).`}</small></label></div>
     <div id="rn-cpt-res">${htmlResumenCpt(r, c)}</div>
-    <p class="ayuda">${pro ? "El CPTS al cierre pasa a ser el inicial del año siguiente y es la base para determinar el RAI (Circular 62 de 2020, ap. 1.9.3). Guarda el borrador para conservarlo." : "El capital propio inicial reajustado se usa en el régimen 14 A para la corrección monetaria de la renta líquida imponible y, en los registros, para determinar el RAI. Guarda el borrador: el CPT al cierre pasa a ser el inicial del año siguiente."}</p>`;
+    <p class="ayuda">${pro ? "El CPTS al cierre pasa a ser el inicial del año siguiente" + (r.regimen === "d8" ? "" : " y es la base para determinar el RAI (Circular 62 de 2020, ap. 1.9.3)") + ". Guarda el borrador para conservarlo." : "El capital propio inicial reajustado se usa en el régimen 14 A para la corrección monetaria de la renta líquida imponible y, en los registros, para determinar el RAI. Guarda el borrador: el CPT al cierre pasa a ser el inicial del año siguiente."}</p>`;
 }
 
 function cuerpoRegistros(r, c) {
@@ -8784,6 +8838,7 @@ document.addEventListener("click", (ev) => {
     case "f22-editar": S.f22Editar = true; render(); break;
     case "f22-cancelar-edicion": S.f22Editar = false; S.confirmar = null; render(); break;
     case "f22b-recalcular": if (leerManualF22()) render(); break;
+    case "f22d8-opc": S.f22D8Opc = !S.f22D8Opc; render(); break;
     case "f22b-guardar": guardarBorradorF22(); break;
     case "f22b-quitar": quitarBorradorF22(); break;
     case "cert-1887": S.informe = () => informeCertificado1887(+(S.djAnio || empresa().ejercicio), id); exportar("pdf"); break;
