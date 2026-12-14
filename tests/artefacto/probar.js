@@ -1926,8 +1926,8 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
       S.activos = []; S.f22D8Opc = false; S.vista = "renta"; S.pestana.renta = "rli"; render(); await w();
       r.pestanas = tabs();
       const cont = {};
-      for (const k of ["borrador", "r6", "r22", "r23", "imp", "rli", "cpt", "previa"]) { S.pestana.renta = k; render(); await w(80); cont[k] = document.querySelector("main").innerText; }
-      r.codigos = { r6: /122/.test(cont.r6) && /1826/.test(cont.r6), r22: /1600/.test(cont.r22) && /1630/.test(cont.r22) && /1909/.test(cont.r22), r23: /1580/.test(cont.r23) && /1581/.test(cont.r23) && /1716/.test(cont.r23), imp: /1051/.test(cont.imp) && /1645/.test(cont.imp), resumen: /1630/.test(cont.borrador) && /propietarios/i.test(cont.borrador) };
+      for (const k of ["borrador", "r22", "r23", "imp", "rli", "cpt", "previa"]) { S.pestana.renta = k; render(); await w(80); cont[k] = document.querySelector("main").innerText; }
+      r.codigos = { r22: /1600/.test(cont.r22) && /1630/.test(cont.r22) && /1909/.test(cont.r22), r23: /1580/.test(cont.r23) && /1581/.test(cont.r23) && /1716/.test(cont.r23), imp: /1051/.test(cont.imp) && /1645/.test(cont.imp), resumen: /1630/.test(cont.borrador) && /propietarios/i.test(cont.borrador) };
       r.rli = [/Retiros, remesas y distribuciones del año/.test(cont.rli), /Rentas percibidas de otras empresas/.test(cont.rli), /Impuesto de primera categoría/.test(cont.rli), /Base imponible a asignar/.test(cont.rli), /PPM puesto a disposición/.test(cont.rli)];
       r.cpt = [/Aumentos y disminuciones de capital/i.test(cont.cpt), /Rentas percibidas de otras empresas/.test(cont.cpt), /1584/.test(cont.cpt), /recuadro 23/.test(cont.cpt)];
       r.previa = [/1600/.test(cont.previa), /1627/.test(cont.previa), /1580/.test(cont.previa), /RAI: saldo inicial/.test(cont.previa)];
@@ -1942,8 +1942,8 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     } catch (e) { r.err = e.message; }
     S.f22 = sf; S.activos = sa; S.f22D8Opc = false; await BD.setEmpresa(S.eid, e0); await w(300); ir("inicio");
     return r; });
-  igual("el F22 de la Pro Pyme transparente tiene una pestaña por recuadro de uso real (R6, R22, R23 e Impuestos y PPM), sin Operación renta ni los recuadros R5, R7, R10 y R24", [d8t.err, d8t.pestanas], [undefined, ["rli", "cpt", "previa", "borrador", "r6", "r22", "r23", "imp", "declarado"]]);
-  igual("cada pestaña trae los códigos oficiales del recuadro (6, 22, 23 e impuestos)", d8t.codigos, { r6: true, r22: true, r23: true, imp: true, resumen: true });
+  igual("el F22 de la Pro Pyme transparente tiene una pestaña por recuadro de uso real (R22, R23 e Impuestos y PPM), sin Operación renta ni los recuadros R5, R6, R7, R10 y R24", [d8t.err, d8t.pestanas], [undefined, ["rli", "cpt", "previa", "borrador", "r22", "r23", "imp", "declarado"]]);
+  igual("cada pestaña trae los códigos oficiales del recuadro (22, 23 e impuestos)", d8t.codigos, { r22: true, r23: true, imp: true, resumen: true });
   igual("la base del recuadro 22 y el CPTS del recuadro 23 son coherentes con la contabilidad y se pueden guardar", [d8t.coherente, d8t.informe, d8t.guardarOk], [[true, true, "number"], true, true]);
   igual("la renta líquida del régimen transparente trae los retiros, las rentas de otras empresas y el PPM, y no el impuesto de primera categoría", d8t.rli, [true, true, false, true, true]);
   igual("el capital propio del régimen transparente trae los aumentos de capital y los códigos del recuadro 23, y no las rentas de otras empresas", d8t.cpt, [true, false, true, true]);
