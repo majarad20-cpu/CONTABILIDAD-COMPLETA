@@ -30,6 +30,19 @@ Sistema contable chileno en un solo archivo HTML con JavaScript puro: `artefacto
 5. Publicar el artefacto (mismo `file_path` y `url`).
 6. PR y fusión (squash). Si hay conflicto tras una fusión squash: `git merge origin/main`, resolver y verificar que no queden marcadores `<<<<<<<`.
 
+## Procedimiento mensual de contabilidad completa (criterio del contador)
+Orden de trabajo de cada mes, tal como se aplicó en la distribuidora de gas y en Arellano:
+1. **RCV:** cargar compras y ventas, revisar clasificaciones (IVA no recuperable, código 14 del gas, notas de crédito) y aceptar el mes.
+2. **Centralización** de compras y ventas (deja IVA crédito e IVA débito en sus cuentas), luego **cobros y pagos** documento por documento; los pagos recurrentes (arriendo, depreciación, remuneraciones, Previred, pago F29) van desde su módulo.
+3. **Cierre del mes, en este orden al último día:** costo de ventas (decisión del contador si hay stock) → corrección monetaria del remanente → ajustes de IVA (penúltimo asiento) → provisión de PPM (último asiento, código 62 del F29).
+4. **Remanente de arrastre y UTM:** cuando viene remanente del mes anterior y el F29 lo arrastra (código 504 mayor que cero), el remanente se **reajusta por UTM** con el asiento «C. MONETARIA REMANENTE IVA CF <MES>» (Debe Remanente, Haber Corrección monetaria del remanente, ingreso): remanente anterior ÷ UTM del mes × UTM del mes siguiente, menos el remanente. Así el saldo del Mayor queda listo, ya reajustado, para el F29 del mes siguiente. Si el F29 declara el remanente anterior en cero (no se arrastró), no hay corrección monetaria y el remanente inutilizado se lleva a gasto como impuestos no recuperables.
+5. **Ajuste del IVA según el mes:**
+   - *Mes con IVA por pagar* (IVA débito mayor que el crédito y el remanente que se arrastra): Debe IVA débito y Haber IVA crédito por el valor del crédito. El crédito queda en cero y el saldo por pagar queda en IVA débito; no se usa la cuenta Remanente. Si hay remanente arrastrado, se compensa también contra el IVA débito (Haber Remanente).
+   - *Mes con remanente a favor* (crédito más remanente alcanzan para el débito): ajuste de crédito (Debe Remanente, Haber IVA crédito) y ajuste de débito (Debe IVA débito, Haber Remanente).
+6. **F29:** «declarado» (folio y fecha) deja solo constancia tributaria y no crea asientos; el **pago** se registra aparte, con su fecha (debita IVA débito, PPM por pagar y multas, contra Banco).
+7. **Cuadre:** el IVA débito y el PPM por pagar del Mayor deben coincidir con los F29 pendientes de pago del historial; el IVA crédito debe quedar en cero y el Remanente igual al código 77 del F29.
+8. Ante un cambio sobre datos reales, verificar antes que las demás cuentas queden idénticas en cada fecha y que no cambie la suma del IVA. No crear cuentas sin preguntar.
+
 ## Conceptos del motor
 - Asientos: el sistema numera por año ordenando fecha, apertura primero, cierre último, luego `creado`, luego id.
 - Libro de caja: orden por fecha, orden, id; cierre mensual por `empresa.cerrados`.
