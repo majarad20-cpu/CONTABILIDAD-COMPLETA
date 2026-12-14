@@ -437,7 +437,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.20.1";
+const VERSION = "2.21.0";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -1055,6 +1055,9 @@ async function guardarAsiento(confirmado = false) {
       await registrarCambio(ed.id ? "Modificación" : "Creación", descripcion, afectados, ed.motivo);
     }
     if (ed.rcvIds) await marcarCentralizados(ed.rcvIds, id);
+    if (ed.liqIds) await marcarLiquidados(ed.liqIds, id, ed.fecha);
+    if (ed.rcvIds && !esSimplificada()) { const reg = S.rcv.find((x) => x.id === ed.rcvIds[0])?.registro; if (reg) { S.liqPregunta = { registro: reg, periodo: ed.fecha.slice(0, 7) }; S.rcvPeriodo = ed.fecha.slice(0, 7); S.rcvPeriodoEid = S.eid; S.pestana.rcv = reg === "COMPRA" ? "compras" : "ventas"; } }
+    if (ed.liqIds) S.pestana.rcv = ed.liqRegistro === "COMPRA" ? "compras" : "ventas";
     if (ed.sueldoIds) await marcarContabilizados("sueldos", ed.sueldoIds, id);
     if (ed.honorarioIds) await marcarContabilizados("honorarios", ed.honorarioIds, id);
     if (ed.liquidacionIds) await marcarContabilizados("liquidaciones", ed.liquidacionIds, id);
@@ -1065,7 +1068,7 @@ async function guardarAsiento(confirmado = false) {
     S.confirmar = null;
     S.filtros.anio = ed.fecha.slice(0, 4);
     S.edit = null;
-    ir(ed.rcvIds ? "rcv" : ed.sueldoIds ? "sueldos" : ed.honorarioIds ? "honorarios" : (ed.liquidacionIds || ed.finiquitoIds || ed.previredPeriodo) ? "rrhh" : ed.depItems ? "activos" : ed.f29Periodo ? "f29" : "asientos");
+    ir(ed.rcvIds || ed.liqIds ? "rcv" : ed.sueldoIds ? "sueldos" : ed.honorarioIds ? "honorarios" : (ed.liquidacionIds || ed.finiquitoIds || ed.previredPeriodo) ? "rrhh" : ed.depItems ? "activos" : ed.f29Periodo ? "f29" : "asientos");
     aviso(`Asiento N° ${nuevo} guardado.`);
   }, "No se pudo guardar el asiento");
 }
@@ -2317,6 +2320,81 @@ function centralizar(registro) {
   } catch (e) { aviso(e.message); }
 }
 
+/* ------------------------------------------------------------------ cobros y pagos de los documentos del RCV (contabilidad completa) */
+/* Una vez centralizado el RCV, se pregunta si los documentos ya se cobraron o pagaron: todo o nada por documento. Al guardar el asiento, cada documento queda marcado
+   con `liquidado: { fecha, asiento }`; al eliminar el asiento, vuelve a quedar pendiente. Las boletas y comprobantes se tratan igual que cualquier documento. */
+const cuentaEfectivo = (id) => { const c = S.porId.get(id); return !!c && /^(banco|caja)/i.test(c.nombre); };
+function contrapartidaLiq(d, ct) {
+  if (d.registro === "COMPRA") return ct.proveedores;
+  return TIPOS_RESUMEN[d.tipo_doc] ? ct.ventas_boletas : ct.clientes;
+}
+/* Documentos del período ya centralizados y aún sin cobrar o pagar (se omiten los que se centralizaron directo a una cuenta de caja o banco). */
+function docsLiquidables(periodo, registro) {
+  if (esSimplificada()) return [];
+  const ct = cuentasTributarias();
+  return docsPeriodo(periodo, registro).filter((d) => !pendiente(d) && !d.liquidado && !cuentaEfectivo(contrapartidaLiq(d, ct)));
+}
+const docsLiquidados = (periodo, registro) => docsPeriodo(periodo, registro).filter((d) => !!d.liquidado);
+const totalLiq = (docs) => docs.reduce((s, d) => s + signoDoc(d.tipo_doc) * d.total, 0);
+function propuestaLiquidacion(periodo, registro, ids, fecha) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || "")) throw new ErrorRcv("Ingresa la fecha del cobro o pago.");
+  const docs = docsLiquidables(periodo, registro).filter((d) => ids.includes(d.id));
+  if (!docs.length) throw new ErrorRcv("Marca al menos un documento.");
+  const ct = cuentasTributarias(), venta = registro === "VENTA", banco = cuentaConcepto(ct, "banco_cobros"), netos = new Map();
+  for (const d of docs) { const c = contrapartidaLiq(d, ct) || cuentaConcepto(ct, venta ? "clientes" : "proveedores"); netos.set(c, (netos.get(c) || 0) + signoDoc(d.tipo_doc) * d.total); }
+  const total = [...netos.values()].reduce((s, v) => s + v, 0);
+  if (total <= 0) throw new ErrorRcv("El total de los documentos marcados no es positivo: revisa las notas de crédito.");
+  const cuentas = [...netos.keys()].sort((a, b) => porCodigo(S.porId.get(a), S.porId.get(b)));
+  const lineas = venta
+    ? [{ cuenta: banco, debe: total, haber: 0 }, ...cuentas.filter((c) => netos.get(c) < 0).map((c) => ({ cuenta: c, debe: -netos.get(c), haber: 0 })), ...cuentas.filter((c) => netos.get(c) > 0).map((c) => ({ cuenta: c, debe: 0, haber: netos.get(c) }))]
+    : [...cuentas.filter((c) => netos.get(c) > 0).map((c) => ({ cuenta: c, debe: netos.get(c), haber: 0 })), ...cuentas.filter((c) => netos.get(c) < 0).map((c) => ({ cuenta: c, debe: 0, haber: -netos.get(c) })), { cuenta: banco, debe: 0, haber: total }];
+  return { docs, ids: docs.map((d) => d.id), total, lineas, fecha, glosa: `${venta ? "COBRO DE CLIENTES" : "PAGO DE PROVEEDORES"} ${mesMayus(periodo)}` };
+}
+function abrirLiquidacion(registro, ids, fecha) {
+  try {
+    const p = propuestaLiquidacion(S.rcvPeriodo, registro, ids, fecha), venta = registro === "VENTA";
+    S.liq = null; S.liqPregunta = null;
+    abrirPropuesta(p.fecha, p.glosa, p.lineas, `${venta ? "Cobro" : "Pago"} de ${p.docs.length} documento(s) de ${nombrePeriodo(S.rcvPeriodo)} por $${clp(p.total)}, todo a Banco. Al guardar, los documentos quedan marcados como ${venta ? "cobrados" : "pagados"}.`, { liqIds: p.ids, liqRegistro: registro });
+  } catch (e) { if (e instanceof ErrorRcv) aviso(e.message); else throw e; }
+}
+async function marcarLiquidados(ids, asientoId, fecha) {
+  for (const id of ids) { const d = S.rcv.find((x) => x.id === id); if (d && !d.liquidado) await guardarDoc(id, { ...d, liquidado: { fecha, asiento: asientoId } }); }
+}
+async function liberarLiquidados(asientoId) {
+  for (const d of S.rcv.filter((x) => x.liquidado?.asiento === asientoId)) { const { liquidado: _l, ...resto } = d; await guardarDoc(d.id, resto); }
+}
+/* Pregunta que aparece al terminar de centralizar, y panel permanente de cobros o pagos pendientes. */
+function panelLiquidacionRcv(registro) {
+  if (esSimplificada()) return "";
+  const per = S.rcvPeriodo, venta = registro === "VENTA", pend = docsLiquidables(per, registro), hechos = docsLiquidados(per, registro), q = S.liqPregunta, L = S.liq;
+  if (!pend.length && !hechos.length) return "";
+  const verbo = venta ? "cobrar" : "pagar", part = venta ? "cobrados" : "pagados", nombre = venta ? "ventas" : "compras", boton = venta ? "Registrar cobros" : "Registrar pagos";
+  const pregunta = q && q.registro === registro && q.periodo === per && pend.length && S.puedeEscribir ? `<div class="aviso"><strong>Centralización lista.</strong> ¿Ya se ${venta ? "cobraron" : "pagaron"} estas ${nombre}? ${pend.length} documento(s) por $${clp(totalLiq(pend))}.
+      <div class="acciones"><button class="btn" type="button" data-n="liq-todas" data-id="${registro}">Sí, todas</button><button class="btn sec" type="button" data-n="liq-elegir" data-id="${registro}">Elegir cuáles</button><button class="btn enlace" type="button" data-n="liq-despues">Todavía no</button></div></div>` : "";
+  let seleccion = "";
+  if (L && L.registro === registro && L.periodo === per) {
+    const sel = pend.filter((d) => L.sel.has(d.id));
+    seleccion = `<div class="tabla"><table><thead><tr><th></th><th>Tipo</th><th>Folio</th><th>Fecha</th><th>${venta ? "Cliente" : "Proveedor"}</th><th class="num">Total</th></tr></thead>
+      <tbody>${pend.map((d) => `<tr><td><input type="checkbox" data-liq-sel="${esc(d.id)}" ${L.sel.has(d.id) ? "checked" : ""} aria-label="Marcar ${esc(d.folio)}"></td><td>${d.tipo_doc}${signoDoc(d.tipo_doc) < 0 ? ' <span class="etiqueta">NC</span>' : ""}</td>
+        <td>${esResumen(d) ? "Resumen" : esc(d.folio)}</td><td>${fmtFecha(d.fecha)}</td><td>${esc(d.razon_social)}</td><td class="num">${clp(signoDoc(d.tipo_doc) * d.total)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr class="total"><td colspan="5">${sel.length} de ${pend.length} marcados</td><td class="num">${clp(totalLiq(sel))}</td></tr></tfoot></table></div>
+      <div class="barra"><label>Fecha del ${venta ? "cobro" : "pago"}<input type="date" id="liq-fecha" value="${esc(L.fecha)}"></label>
+        <button class="btn sec" type="button" data-n="liq-marcar" data-id="todos">Marcar todos</button><button class="btn sec" type="button" data-n="liq-marcar" data-id="ninguno">Ninguno</button>
+        <button class="btn" type="button" data-n="liq-preparar">Preparar el asiento</button><button class="btn enlace" type="button" data-n="liq-cancelar">Cancelar</button></div>
+      <p class="ayuda">Todo o nada por documento. Los que no marques quedan pendientes. El asiento carga ${venta ? "Banco contra Clientes" : "Proveedores contra Banco"}; se abre para revisarlo antes de guardarlo.</p>`;
+  }
+  return `<section class="caja"><h2>${venta ? "Cobros" : "Pagos"} de ${nombre}</h2>${pregunta}
+    <p class="ayuda">${pend.length ? `${pend.length} documento(s) centralizado(s) por ${verbo}: <strong>$${clp(totalLiq(pend))}</strong>.` : `No quedan documentos por ${verbo} en ${esc(nombrePeriodo(per))}.`} ${hechos.length ? `${hechos.length} ya ${part}.` : ""}</p>
+    ${seleccion}
+    ${pend.length && !seleccion && S.puedeEscribir ? `<div class="acciones"><button class="btn" type="button" data-n="liq-elegir" data-id="${registro}">${boton}…</button></div>` : ""}</section>`;
+}
+function abrirSeleccionLiq(registro) {
+  const per = S.rcvPeriodo, pend = docsLiquidables(per, registro);
+  S.liq = { registro, periodo: per, sel: new Set(pend.map((d) => d.id)), fecha: ultimoDia(per) };
+  S.liqPregunta = null; render();
+}
+function leerSeleccionLiq() { const f = $("#liq-fecha"); if (S.liq && f) S.liq.fecha = f.value; }
+
 /* Al registrar la centralización, los documentos quedan ligados al asiento; al eliminarlo, vuelven a quedar pendientes. */
 async function marcarCentralizados(ids, asientoId) {
   for (const id of ids) { const d = S.rcv.find((x) => x.id === id); if (d && pendiente(d)) await guardarDoc(id, { ...d, asiento: asientoId }); }
@@ -2392,7 +2470,7 @@ function filaDoc(d) {
     <td>${fmtFecha(d.fecha)}</td><td class="cod">${esc(d.rut)}</td><td>${esc(d.razon_social)}</td>
     <td class="num">${d.exento ? clp(d.exento) : ""}</td><td class="num">${d.neto ? clp(d.neto) : ""}</td><td class="num">${d.iva ? clp(d.iva) : ""}</td>${d.registro === "COMPRA" ? (() => { const o = otrosDeDoc(d), nr = o.noRec + (d.iva_no_recuperable || 0); return `<td class="num">${o.anticipo ? clp(o.anticipo) : ""}</td><td class="num">${nr ? clp(nr) : ""}</td>`; })() : ""}<td class="num">${clp(d.total)}</td>
     <td>${cuentaSel}</td>
-    <td>${asiento ? `<button class="btn enlace" data-asiento="${esc(asiento.id)}" title="Asiento de centralización">N° ${asiento.numero}</button>` : (() => { const e = estadoDocRcv(d); return `<span class="etiqueta ${e.clase}">${e.texto}</span>`; })()}</td></tr>`;
+    <td>${asiento ? `<button class="btn enlace" data-asiento="${esc(asiento.id)}" title="Asiento de centralización">N° ${asiento.numero}</button>` : (() => { const e = estadoDocRcv(d); return `<span class="etiqueta ${e.clase}">${e.texto}</span>`; })()}${d.liquidado ? ` <span class="etiqueta" title="${d.registro === "VENTA" ? "Cobrado" : "Pagado"} el ${esc(fmtFecha(d.liquidado.fecha))}">${d.registro === "VENTA" ? "cobrado" : "pagado"}</span>` : ""}</td></tr>`;
 }
 
 /* Aceptar la carga de un mes, por registro (compras o ventas): guarda un resumen de lo cargado; en compras fija además el tratamiento de cada código de otros impuestos, que se aplica a los meses siguientes. */
@@ -2701,8 +2779,8 @@ function vistaRcvMes() {
   let cuerpo = "";
   if (pest === "resumen") cuerpo = `${listaCierreRcv()}${panelMesRcv()}`;
   else if (pest === "cargar") cuerpo = `${vistaMigracionRcv()}${panelCargasRcv()}${panelAceptarPorLibro()}${panelAceptarVarios()}`;
-  else if (pest === "compras") cuerpo = `${form("COMPRA")}${tablaRcv("COMPRA")}${panelAceptarCarga("COMPRA")}${bloqueEliminarRcv()}`;
-  else if (pest === "ventas") cuerpo = `${form("VENTA")}${seccionVentasRcv()}${bloqueEliminarRcv()}`;
+  else if (pest === "compras") cuerpo = `${form("COMPRA")}${tablaRcv("COMPRA")}${panelLiquidacionRcv("COMPRA")}${panelAceptarCarga("COMPRA")}${bloqueEliminarRcv()}`;
+  else if (pest === "ventas") cuerpo = `${form("VENTA")}${seccionVentasRcv()}${panelLiquidacionRcv("VENTA")}${bloqueEliminarRcv()}`;
   else if (pest === "reportes") cuerpo = `${panelExportarMesRcv()}${panelRangoRcv()}`;
   return cabeceraRcv() + cuerpo;
 }
@@ -4471,8 +4549,8 @@ function propuestasAsientosMes(periodo) {
   const [cD, cH] = mov("clientes"), [pD, pH] = mov("proveedores"), [nD, nH] = mov("compras_neto");
   const dosLineas = (kDebe, kHaber) => (m) => [{ cuenta: cuentaConcepto(ct, kDebe), debe: m, haber: 0 }, { cuenta: cuentaConcepto(ct, kHaber), debe: 0, haber: m }];
   const defs = [
-    ["cobro", `COBRO DE CLIENTES ${mes}`, () => ({ monto: cD - cH, registrado: cD > 0 && cD - cH <= 0, detalle: `Ventas centralizadas del mes $${clp(cD)}, cobradas $${clp(cH)}`, lineas: dosLineas("banco_cobros", "clientes") })],
-    ["pago", `PAGO DE PROVEEDORES ${mes}`, () => ({ monto: pH - pD, registrado: pH > 0 && pH - pD <= 0, detalle: `Compras centralizadas del mes $${clp(pH)}, pagadas $${clp(pD)}`, lineas: dosLineas("proveedores", "banco_cobros") })],
+    ["cobro", `COBRO DE CLIENTES ${mes}`, () => ({ monto: 0, registrado: cD > 0 && cD - cH <= 0, modulo: cD - cH > 0 ? "ventas" : "", detalle: `Ventas centralizadas del mes $${clp(cD)}, cobradas $${clp(cH)}: ${cD - cH > 0 ? `por cobrar $${clp(cD - cH)}. Se registran documento por documento en Compras y ventas → Ventas` : "todo cobrado"}` })],
+    ["pago", `PAGO DE PROVEEDORES ${mes}`, () => ({ monto: 0, registrado: pH > 0 && pH - pD <= 0, modulo: pH - pD > 0 ? "compras" : "", detalle: `Compras centralizadas del mes $${clp(pH)}, pagadas $${clp(pD)}: ${pH - pD > 0 ? `por pagar $${clp(pH - pD)}. Se registran documento por documento en Compras y ventas → Compras` : "todo pagado"}` })],
     ["cm", `C. MONETARIA REMANENTE IVA CF ${mes}`, () => {
       const base = saldoCuentaAl(ct.remanente_iva, ultimoDia(periodoAnterior(periodo))), ua = utm(periodo), ub = utm(periodoSiguiente(periodo)), reg = movimientoMes(ct.cm_remanente, periodo, null)[1] > 0;
       if (reg) return { monto: 0, registrado: true, detalle: "Ya hay corrección monetaria registrada en el mes" };
@@ -4496,22 +4574,22 @@ function propuestasAsientosMes(periodo) {
     const titulo = ASIENTOS_MES.find((x) => x[0] === k)[1];
     try {
       const r = f();
-      const monto = Math.max(r.monto || 0, 0), estado = r.registrado ? "registrado" : r.falta || r.faltaDato ? "falta" : monto > 0 ? "propuesta" : "nada";
+      const monto = Math.max(r.monto || 0, 0), estado = r.registrado ? "registrado" : r.modulo ? "modulo" : r.falta || r.faltaDato ? "falta" : monto > 0 ? "propuesta" : "nada";
       if (estado === "propuesta") r.lineas(monto);
-      return { k, titulo, glosa, monto, estado, detalle: r.detalle || "", falta: r.falta || null, lineas: r.lineas || null };
+      return { k, titulo, glosa, monto, estado, detalle: r.detalle || "", falta: r.falta || null, lineas: r.lineas || null, modulo: r.modulo || "" };
     } catch (e) { if (e instanceof ErrorRcv) return { k, titulo, glosa, monto: 0, estado: "error", detalle: e.message }; throw e; }
   });
 }
 function vistaAsientosMes() {
   const periodo = periodoAsientosMes(), fecha = ultimoDia(periodo), lista = propuestasAsientosMes(periodo), cerrado = mesCerrado(fecha);
-  const etiqueta = { registrado: '<span class="etiqueta">ya registrado</span>', propuesta: '<span class="etiqueta cerrado">propuesta</span>', nada: '<span class="ayuda">sin monto</span>', falta: '<span class="etiqueta cerrado">falta un dato</span>', error: '<span class="etiqueta cerrado">falta una cuenta</span>' };
+  const etiqueta = { registrado: '<span class="etiqueta">ya registrado</span>', propuesta: '<span class="etiqueta cerrado">propuesta</span>', nada: '<span class="ayuda">sin monto</span>', falta: '<span class="etiqueta cerrado">falta un dato</span>', error: '<span class="etiqueta cerrado">falta una cuenta</span>', modulo: '<span class="etiqueta cerrado">por registrar</span>' };
   const filas = lista.map((p) => {
     const edit = p.estado === "propuesta" && S.puedeEscribir && !cerrado;
     const utms = p.estado === "falta" && p.falta ? `<div class="barra">${p.falta.map((pp, i) => `<label>UTM de ${esc(nombrePeriodo(pp))}<input id="am-utm-${i}" data-periodo="${pp}" inputmode="numeric" placeholder="Ej. 72.440"></label>`).join("")}<button class="btn sec" type="button" data-n="am-guardar-utm">Guardar UTM</button></div>` : "";
     return `<tr><td>${edit ? `<input type="checkbox" id="am-sel-${p.k}" checked aria-label="Crear ${esc(p.titulo)}">` : ""}</td>
       <td><strong>${esc(p.titulo)}</strong><br><small class="ayuda">${esc(p.detalle)}</small>${utms}</td>
       <td class="num">${p.estado === "propuesta" ? `<input id="am-monto-${p.k}" class="monto" inputmode="numeric" value="${clp(p.monto)}" ${edit ? "" : "disabled"}>` : p.estado === "registrado" ? "" : ""}</td>
-      <td>${etiqueta[p.estado]}${edit ? ` <button class="btn enlace" type="button" data-n="am-editor" data-id="${p.k}">Ver en el editor</button>` : ""}</td></tr>`;
+      <td>${etiqueta[p.estado]}${edit ? ` <button class="btn enlace" type="button" data-n="am-editor" data-id="${p.k}">Ver en el editor</button>` : ""}${p.estado === "modulo" ? ` <button class="btn enlace" type="button" data-ir-paso="rcv:${p.modulo}:${periodo}">${p.modulo === "ventas" ? "Registrar cobros" : "Registrar pagos"}</button>` : ""}</td></tr>`;
   }).join("");
   const hay = (re) => S.lista.some((a) => a.fecha.startsWith(periodo) && re.test(a.glosa.toUpperCase()));
   const otros = [["Depreciación del activo fijo", /DEPRECIACI/, "activos", "Ir a Activo fijo"], ["Remuneraciones y Previred", /REMUNERACIONES|PREVIRED/, "rrhh", "Ir a Personal y remuneraciones"]].map(([n, re, ir, txt]) =>
@@ -4519,7 +4597,7 @@ function vistaAsientosMes() {
   const hayPropuestas = lista.some((p) => p.estado === "propuesta");
   return `${cabecera("Asientos del mes", "")}
   <div class="barra"><label>Mes<input type="month" id="am-periodo" value="${periodo}"></label></div>
-  <p class="ayuda">Propone los asientos que se repiten cada mes, con los saldos de la contabilidad al ${fmtFecha(fecha)}. Revisa los montos, desmarca los que no correspondan y crea los seleccionados. Cobros y pagos suponen que todo lo centralizado se cobró y se pagó: ajusta el monto si no es así. El costo de ventas supone que todo lo comprado se consumió.</p>
+  <p class="ayuda">Propone los asientos que se repiten cada mes, con los saldos de la contabilidad al ${fmtFecha(fecha)}. Revisa los montos, desmarca los que no correspondan y crea los seleccionados. Los cobros y pagos se registran documento por documento en Compras y ventas (todo o nada), y el costo de ventas supone que todo lo comprado se consumió.</p>
   ${cerrado ? `<div class="aviso">${esc(mesCap(periodo))} está cerrado: no se pueden crear asientos en él.</div>` : ""}
   <div class="tabla"><table><thead><tr><th></th><th>Asiento</th><th class="num">Monto</th><th>Estado</th></tr></thead><tbody>${filas}${otros}</tbody></table></div>
   ${hayPropuestas && S.puedeEscribir && !cerrado ? `<div class="acciones"><button class="btn" type="button" data-n="am-crear">Crear los asientos seleccionados</button></div>` : `<p class="ayuda">${lista.every((p) => p.estado === "registrado" || p.estado === "nada") ? "No hay asientos pendientes de proponer en este mes." : ""}</p>`}`;
@@ -4581,7 +4659,7 @@ function pasosCierreMes(periodo) {
   } else {
     const docs = docsPeriodo(periodo), pend = docs.filter(pendiente).length;
     paso("central", "Centralización de compras y ventas", docs.length > 0 && !pend, !docs.length ? "No hay documentos que centralizar" : pend ? `${pend} de ${docs.length} documento(s) por centralizar` : "Todos los documentos están centralizados", `rcv:${docsPeriodo(periodo, "COMPRA").some(pendiente) ? "compras" : "ventas"}:${periodo}`, "Centralizar");
-    const prop = propuestasAsientosMes(periodo), faltan = prop.filter((p) => p.estado === "propuesta" || p.estado === "falta" || p.estado === "error");
+    const prop = propuestasAsientosMes(periodo), faltan = prop.filter((p) => p.estado === "propuesta" || p.estado === "falta" || p.estado === "error" || p.estado === "modulo");
     paso("mes", "Asientos del mes (cobros, pagos, IVA, PPM y costo)", !faltan.length, faltan.length ? `Falta: ${faltan.map((p) => p.titulo.toLowerCase()).join(", ")}` : "Los asientos que se repiten cada mes están registrados", `asientosmes::${periodo}`, "Ver asientos del mes");
     if (S.activos.length) paso("dep", "Depreciación del activo fijo", hay(/DEPRECIACI/), hay(/DEPRECIACI/) ? "Depreciación del mes registrada" : "Falta el asiento de depreciación del mes", `activos::${periodo}`, "Ir a Activo fijo");
     if (S.trabajadores.length) {
@@ -8262,6 +8340,12 @@ document.addEventListener("click", (ev) => {
     case "pdf-certificado": { const tr = trabajadorPorId(id); ocupado(async () => { aviso("Generando PDF…"); await descargarBlob(`certificado_trabajo_${nombreSeguro(tr.nombre)}.pdf`, await pdfCertificado(tr), "Certificado descargado."); }, "No se pudo generar el certificado"); break; }
     case "previred-pagar": registrarPagoPrevired(); break;
     case "f29-pagar-asiento": proponerPagoF29(); break;
+    case "liq-todas": abrirLiquidacion(id, docsLiquidables(S.rcvPeriodo, id).map((d) => d.id), ultimoDia(S.rcvPeriodo)); break;
+    case "liq-elegir": abrirSeleccionLiq(id); break;
+    case "liq-despues": S.liqPregunta = null; render(); break;
+    case "liq-marcar": { const pend = docsLiquidables(S.rcvPeriodo, S.liq.registro); S.liq.sel = id === "todos" ? new Set(pend.map((d) => d.id)) : new Set(); leerSeleccionLiq(); render(); break; }
+    case "liq-preparar": leerSeleccionLiq(); abrirLiquidacion(S.liq.registro, [...S.liq.sel], S.liq.fecha); break;
+    case "liq-cancelar": S.liq = null; render(); break;
     case "am-crear": crearAsientosMes(); break;
     case "am-editor": editorAsientoMes(id); break;
     case "am-guardar-utm": guardarUtmsAsientosMes(); break;
@@ -9050,6 +9134,7 @@ document.addEventListener("click", (ev) => {
       const n = ed.numero;
       await BD.deleteAsiento(S.eid, ed.id);
       await liberarDocumentos(ed.id);
+      await liberarLiquidados(ed.id);
       await liberarRemuneraciones(ed.id);
       await liberarDepreciacion(ed.id);
       if (mesCerrado(ed.fechaOriginal)) await registrarCambio("Eliminación", describirAsiento(n, ed.fechaOriginal, ed.glosaOriginal), [ed.fechaOriginal.slice(0, 7)], ed.motivo);
@@ -9202,7 +9287,7 @@ document.addEventListener("change", (ev) => {
   if (ev.target.id === "ci-anio") { S.cierreAnio = ev.target.value; S.confirmar = null; render(); }
   if (["ap-anio", "ap-fecha", "ap-utilidad", "ap-perdida"].includes(ev.target.id)) { leerParametrosApertura(ev.target.id === "ap-anio"); render(); }
   if (ev.target.id === "co-firma" && ev.target.files[0]) cargarFirma(ev.target.files[0]);
-  if (ev.target.id === "rcv-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { S.rcvPeriodo = ev.target.value; S.rcvSel.clear(); S.docEdit = null; S.rcvMensajes = null; render(); }
+  if (ev.target.id === "rcv-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { S.rcvPeriodo = ev.target.value; S.liq = null; S.liqPregunta = null; S.rcvSel.clear(); S.docEdit = null; S.rcvMensajes = null; render(); }
   if (ev.target.id === "rcv-excel" && ev.target.files.length) prepararMigracionRcv([...ev.target.files]);
   if (ev.target.id === "caja-excel" && ev.target.files.length) prepararLibroCaja(ev.target.files[0]);
   if (/^mg-per-\d+$/.test(ev.target.id) && /^\d{4}-\d{2}$/.test(ev.target.value)) { S.migra.hojas[+ev.target.id.slice(7)].periodo = ev.target.value; render(); }
@@ -9218,6 +9303,7 @@ document.addEventListener("change", (ev) => {
   if (ev.target.id === "vinc-asiento" && S.vincular) { S.vincular.asiento = ev.target.value; render(); }
   for (const m of ["f29", "sueldos", "honorarios", "rcv", "prvd"]) if (ev.target.id === `hist-${m}-anio`) { S.historialAnio[m] = ev.target.value; S.confirmar = null; render(); }
   if (ev.target.id === "rem-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { S.remPeriodo = ev.target.value; S.boletaEdit = null; S.socioEdit = null; render(); }
+  if (ev.target.dataset?.liqSel && S.liq) { const id = ev.target.dataset.liqSel; if (ev.target.checked) S.liq.sel.add(id); else S.liq.sel.delete(id); leerSeleccionLiq(); render(); return; }
   if (ev.target.id === "cm-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { S.cmPeriodo = ev.target.value; S.cmPeriodoEid = S.eid; render(); return; }
   if (ev.target.id === "am-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { S.amPeriodo = ev.target.value; S.amPeriodoEid = S.eid; render(); return; }
   if (ev.target.id === "f29-periodo" && /^\d{4}-\d{2}$/.test(ev.target.value)) { const p = parametrosF29(); p.periodo = ev.target.value; p.manual = null; p.completo = null; render(); }

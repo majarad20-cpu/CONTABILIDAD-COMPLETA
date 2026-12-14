@@ -1790,24 +1790,23 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     const sinUtm = propuestasAsientosMes("2051-05").find((x) => x.k === "cm"); r.sinUtm = [sinUtm.estado, sinUtm.falta];
     S.utm = { ...su, "2051-05": 70000, "2051-06": 70350 }; S.lista = base;
     S.vista = "asientosmes"; S.amPeriodo = "2051-05"; S.amPeriodoEid = S.eid; render(); await w();
-    r.filas = document.querySelectorAll('[id^="am-sel-"]').length;
-    document.querySelector("#am-monto-pago").value = "1.000.000";
-    r.editor = (document.querySelector('[data-n="am-editor"][data-id="cobro"]').click(), await w(), [S.vista, S.edit?.glosa, S.edit?.lineas.length]);
+    r.filas = document.querySelectorAll('[id^="am-sel-"]').length; r.botonModulo = [...document.querySelectorAll('[data-ir-paso^="rcv:"]')].map((b) => b.textContent.trim());
+    r.editor = (document.querySelector('[data-n="am-editor"][data-id="cm"]').click(), await w(), [S.vista, S.edit?.glosa, S.edit?.lineas.length]);
     S.vista = "asientosmes"; S.lista = base; render(); await w();
-    document.querySelector("#am-monto-pago").value = "1.000.000"; document.querySelector("#am-sel-costo").checked = false;
+    document.querySelector("#am-monto-costo").value = "900.000"; document.querySelector("#am-sel-ppm").checked = false;
     document.querySelector('[data-n="am-crear"]').click(); await w(600);
     const nuevos = S.lista.filter((a) => a.fecha === "2051-05-31" && !/CENTRALIZACI/.test(a.glosa) && a.glosa !== "REMANENTE ANTERIOR");
     const L = (a) => a.lineas.map((l) => [S.porId.get(l.cuenta).codigo, l.debe, l.haber]);
     r.creados = nuevos.map((a) => a.glosa).sort();
-    r.cobro = L(nuevos.find((a) => /^COBRO/.test(a.glosa)) || { lineas: [] }); r.pago = L(nuevos.find((a) => /^PAGO/.test(a.glosa)) || { lineas: [] });
+    r.costo = L(nuevos.find((a) => /^COSTO/.test(a.glosa)) || { lineas: [] });
     for (const a of nuevos) await S.almacen.del(`empresas/${S.eid}/asientos/${a.id}`);
     await BD.setEmpresa(S.eid, e0); await w(300); S.utm = su; S.lista = sl; S.rcv = sr; ir("inicio");
     return r; } catch (e) { r.err = e.message + " | " + document.querySelector("main").innerText.slice(0, 500); return r; } });
-  igual("los asientos del mes proponen cobro, pago, ajustes de IVA, corrección monetaria y costo con los saldos del mes", asm.montos, [["cobro", "propuesta", 2380000], ["pago", "propuesta", 1190000], ["cm", "propuesta", 2299], ["ivacred", "propuesta", 190000], ["ivadeb", "propuesta", 380000], ["costo", "propuesta", 1000000]]);
+  igual("los asientos del mes proponen ajustes de IVA, corrección monetaria y costo con los saldos del mes, y mandan cobros y pagos al módulo de documentos", asm.montos, [["cobro", "modulo", 0], ["pago", "modulo", 0], ["cm", "propuesta", 2299], ["ivacred", "propuesta", 190000], ["ivadeb", "propuesta", 380000], ["costo", "propuesta", 1000000]]);
   igual("la provisión de PPM sale del F29 del mes", asm.ppm, ["propuesta", true]);
   igual("un asiento ya hecho en el mes se marca como registrado y sin UTM se pide el valor", [asm.registrado, asm.sinUtm], ["registrado", ["falta", ["2051-06"]]]);
-  igual("la pantalla ofrece las propuestas y «Ver en el editor» abre el asiento con su glosa", [asm.filas >= 6, asm.editor], [true, ["editor", "COBRO DE CLIENTES MAYO 2051", 2]]);
-  igual("crear los seleccionados guarda un asiento por cada uno (sin el desmarcado) y respeta el monto editado", [asm.creados, asm.cobro, asm.pago], [["AJUSTE IVA CREDITO FISCAL MAYO 2051", "AJUSTE IVA DEBITO FISCAL MAYO 2051", "C. MONETARIA REMANENTE IVA CF MAYO 2051", "COBRO DE CLIENTES MAYO 2051", "PAGO DE PROVEEDORES MAYO 2051", "PROVISION PPM MAYO 2051"], [["1.1.02", 2380000, 0], ["1.1.04", 0, 2380000]], [["2.1.01", 1000000, 0], ["1.1.02", 0, 1000000]]]);
+  igual("la pantalla ofrece las propuestas con botón a Cobros y Pagos, y «Ver en el editor» abre el asiento con su glosa", [asm.filas, asm.botonModulo, asm.editor], [5, ["Registrar cobros", "Registrar pagos"], ["editor", "C. MONETARIA REMANENTE IVA CF MAYO 2051", 2]]);
+  igual("crear los seleccionados guarda un asiento por cada uno (sin el desmarcado) y respeta el monto editado", [asm.creados, asm.costo], [["AJUSTE IVA CREDITO FISCAL MAYO 2051", "AJUSTE IVA DEBITO FISCAL MAYO 2051", "C. MONETARIA REMANENTE IVA CF MAYO 2051", "COSTO DE VENTAS 2051-05 - INSUMOS Y SERVICIOS CONSUMIDOS EN EL MES"], [["5.1.01", 900000, 0], ["1.1.11", 0, 900000]]]);
 
   const pm = await page.evaluate(async () => {
     const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), sb = S.f29Borradores, sl = S.lista, r = {};
@@ -1923,7 +1922,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), r = {}, sc = S.cartera, sv = S.vista, hoyF = hoy();
     const base = { simp: false, f29Presentado: true, f29Guardado: true, docs: 5, sinRegistrar: 0, cerrado: true, pendContable: 0, remFalta: false, ultimo: "2052-01-10", bit: { abiertos: 0, vencidos: 0, proximos: 0 } };
     const est = (f) => estadoF29Cartera(f, hoyF), S1 = (x) => { const f = { ...base, ...x }; return semaforoCliente(f, est(f)); };
-    r.niveles = [S1({}).nivel, S1({ sinRegistrar: 3 }).nivel, S1({ pendContable: 2 }).nivel, S1({ remFalta: true }).nivel, S1({ bit: { abiertos: 2, vencidos: 1, proximos: 0 } }).nivel, S1({ bit: { abiertos: 1, vencidos: 0, proximos: 1 } }).nivel, S1({ f29Presentado: false, f29Guardado: false }).nivel >= 1];
+    r.niveles = [S1({}).nivel, S1({ sinRegistrar: 3 }).nivel, S1({ pendContable: 2 }).nivel, S1({ remFalta: true }).nivel, S1({ bit: { abiertos: 2, vencidos: 1, proximos: 0 } }).nivel, S1({ bit: { abiertos: 1, vencidos: 0, proximos: 1 } }).nivel, semaforoCliente({ ...base }, { clase: "aviso", texto: "Sin hacer · vence en 3 día(s)" }).nivel === 1];
     r.motivos = [S1({}).etiqueta, S1({ sinRegistrar: 1, pendContable: 3 }).motivos];
     S.cartera = { cargando: false, actualizado: new Date().toISOString(), periodo: hoyF.slice(0, 7), filas: [
       { ...base, id: "p1", nombre: "AL DIA SPA", rut: "1-9" }, { ...base, id: "p2", nombre: "BITACORA SPA", rut: "2-7", bit: { abiertos: 2, vencidos: 2, proximos: 0 } }, { ...base, id: "p3", nombre: "DOCS SPA", rut: "3-5", sinRegistrar: 4 }] };
@@ -1940,6 +1939,71 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("el semáforo dice «Al día» y lista los motivos", [sem.motivos[0], sem.motivos[1].length], ["Al día", 2]);
   igual("el panel ordena primero a los urgentes, cuenta cada nivel y trae un punto de color por cliente", [sem.orden, sem.resumen, sem.dots], [["BITACORA SPA", "DOCS SPA", "AL DIA SPA"], ["1", "1", "1"], 3]);
   igual("los filtros dejan solo los urgentes o los que tienen alertas", [sem.urgentes, sem.alertas], [["BITACORA SPA"], ["BITACORA SPA", "DOCS SPA"]]);
+
+  console.log("Cobros y pagos de los documentos del RCV");
+  const lq = await page.evaluate(async () => {
+    const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id, per = "2053-03";
+    const cfg = (extra) => BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", ejercicio: 2053, inicio_actividades: "2053-01-01", tributarias: { ...(e0.tributarias || {}), clientes: id("1.1.04"), proveedores: id("2.1.01"), banco_cobros: id("1.1.02"), ventas_boletas: id("1.1.04"), ...extra } });
+    await cfg({}); await w(250);
+    const L = (ls) => ls.map((l) => [S.porId.get(l.cuenta).codigo, l.debe, l.haber]);
+    const asi = async (aid, glosa) => BD.setAsiento(S.eid, aid, { fecha: "2053-03-31", glosa, apertura: false, cierre: false, creado: 1, lineas: [{ cuenta: id("1.1.04"), debe: 1, haber: 0 }, { cuenta: id("4.1.01"), debe: 0, haber: 1 }] });
+    await asi("cx1", "CENTRALIZACIÓN COMPRAS MARZO 2053"); await asi("cx2", "CENTRALIZACIÓN VENTAS MARZO 2053");
+    const doc = (idd, reg, tipo, total, asiento, extra = {}) => ({ registro: reg, periodo: per, tipo_doc: tipo, folio: idd.toUpperCase(), fecha: "2053-03-10", rut: "76.222.222-2", razon_social: "CLIENTE " + idd, neto: 0, exento: 0, iva: 0, otros_impuestos: 0, iva_no_recuperable: 0, total, cantidad: 1, asiento, cuenta: "", ...extra });
+    const docs = { f1: doc("f1", "VENTA", 33, 119000, "cx2"), n1: doc("n1", "VENTA", 61, 11900, "cx2"), b1: doc("b1", "VENTA", 39, 50000, "cx2", { folio: "RESUMEN 2053-03", cantidad: 20 }), p1: doc("p1", "VENTA", 33, 5000, ""), c1: doc("c1", "COMPRA", 33, 238000, "cx1") };
+    for (const [k, d] of Object.entries(docs)) await S.almacen.set(`empresas/${S.eid}/rcv/lq_${k}`, d);
+    await w(400);
+    const ids = (reg) => docsLiquidables(per, reg).map((d) => d.id.replace("lq_", "")).sort();
+    r.liquidables = [ids("VENTA"), ids("COMPRA")];
+    const pc = propuestaLiquidacion(per, "VENTA", docsLiquidables(per, "VENTA").map((d) => d.id), "2053-03-31");
+    r.cobro = [L(pc.lineas), pc.total, pc.glosa];
+    const pp = propuestaLiquidacion(per, "COMPRA", docsLiquidables(per, "COMPRA").map((d) => d.id), "2053-03-31");
+    r.pago = [L(pp.lineas), pp.glosa];
+    try { propuestaLiquidacion(per, "VENTA", [], "2053-03-31"); r.vacio = "sin error"; } catch (e) { r.vacio = e.message; }
+    await cfg({ ventas_boletas: id("1.1.01") }); await w(250);
+    r.sinCaja = ids("VENTA");
+    await cfg({}); await w(250);
+    S.rcvPeriodo = per; S.rcvPeriodoEid = S.eid; S.pestana.rcv = "ventas"; S.liqPregunta = { registro: "VENTA", periodo: per }; S.vista = "rcv"; render(); await w();
+    const txt = () => document.querySelector("main").innerText.replace(/\s+/g, " ");
+    r.pregunta = [/¿Ya se cobraron estas ventas\?/.test(txt()), !!document.querySelector('[data-n="liq-todas"]'), !!document.querySelector('[data-n="liq-elegir"]')];
+    document.querySelector('[data-n="liq-elegir"]').click(); await w();
+    r.seleccion = [document.querySelectorAll("[data-liq-sel]").length, document.querySelector("#liq-fecha").value, /3 de 3 marcados/.test(txt())];
+    const n1 = document.querySelector('[data-liq-sel="lq_n1"]'); n1.checked = false; n1.dispatchEvent(new Event("change", { bubbles: true })); await w();
+    r.tras = /2 de 3 marcados/.test(txt());
+    document.querySelector('[data-n="liq-preparar"]').click(); await w();
+    r.editor = [S.vista, S.edit?.glosa, S.edit?.fecha, S.edit && L(S.edit.lineas.map((l) => ({ cuenta: l.cuenta, debe: parseMonto(l.debe) || 0, haber: parseMonto(l.haber) || 0 })))];
+    await guardarAsiento(); await w(500);
+    const f1 = S.rcv.find((d) => d.id === "lq_f1"), b1 = S.rcv.find((d) => d.id === "lq_b1"), n1d = S.rcv.find((d) => d.id === "lq_n1");
+    const aid = f1?.liquidado?.asiento;
+    r.marcados = [f1?.liquidado?.fecha, b1?.liquidado?.asiento === aid && !!aid, !n1d?.liquidado, S.vista, S.pestana.rcv, !!S.lista.find((a) => a.id === aid)];
+    render(); await w();
+    r.panel = [/1 documento\(s\) centralizado\(s\) por cobrar/.test(txt()), /2 ya cobrados/.test(txt()), [...document.querySelectorAll(".etiqueta")].filter((x) => x.textContent === "cobrado").length];
+    r.reabrir = ids("VENTA");
+    await BD.deleteAsiento(S.eid, aid); await liberarLiquidados(aid); await w(400);
+    r.liberado = [ids("VENTA"), S.rcv.filter((d) => d.liquidado).length];
+    // compras: todo o nada
+    S.pestana.rcv = "compras"; S.liqPregunta = null; S.liq = null; render(); await w();
+    document.querySelector('[data-n="liq-elegir"]').click(); await w(); document.querySelector('[data-n="liq-preparar"]').click(); await w();
+    r.compra = [S.edit?.glosa, S.edit?.liqRegistro];
+    S.edit = null; S.vista = "inicio";
+    // simplificada: no aplica
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "simplificada", ejercicio: 2053, inicio_actividades: "2053-01-01" }); await w(250);
+    r.simple = [docsLiquidables(per, "VENTA").length, panelLiquidacionRcv("VENTA")];
+    for (const k of Object.keys(docs)) await S.almacen.del(`empresas/${S.eid}/rcv/lq_${k}`);
+    await BD.deleteAsiento(S.eid, "cx1"); await BD.deleteAsiento(S.eid, "cx2");
+    await BD.setEmpresa(S.eid, e0); await w(300); S.liq = null; S.liqPregunta = null; ir("inicio");
+    return r;
+  });
+  igual("los documentos centralizados sin cobrar ni pagar se listan (sin los pendientes de centralizar)", lq.liquidables, [["b1", "f1", "n1"], ["c1"]]);
+  igual("el cobro carga Banco contra Clientes por el neto de facturas, notas de crédito y boletas, y el pago Proveedores contra Banco", [lq.cobro, lq.pago], [[[["1.1.02", 157100, 0], ["1.1.04", 0, 157100]], 157100, "COBRO DE CLIENTES MARZO 2053"], [[["2.1.01", 238000, 0], ["1.1.02", 0, 238000]], "PAGO DE PROVEEDORES MARZO 2053"]]);
+  igual("sin documentos marcados no hay asiento, y lo que se centralizó directo a caja no se ofrece para cobrar", [lq.vacio, lq.sinCaja], ["Marca al menos un documento.", ["f1", "n1"]]);
+  igual("al terminar de centralizar la app pregunta si se cobró y ofrece «Sí, todas», «Elegir cuáles» y «Todavía no»", lq.pregunta, [true, true, true]);
+  igual("elegir cuáles muestra los documentos con la fecha del último día del mes y se puede desmarcar uno", [lq.seleccion, lq.tras], [[3, "2053-03-31", true], true]);
+  igual("preparar el asiento abre el editor con lo marcado, todo a Banco", lq.editor, ["editor", "COBRO DE CLIENTES MARZO 2053", "2053-03-31", [["1.1.02", 169000, 0], ["1.1.04", 0, 169000]]]);
+  igual("al guardar, los documentos marcados quedan cobrados con su fecha y su asiento, y el otro sigue pendiente", lq.marcados, ["2053-03-31", true, true, "rcv", "ventas", true]);
+  igual("el panel resume lo pendiente y lo cobrado, y cada documento muestra su marca", [lq.panel, lq.reabrir], [[true, true, 2], ["n1"]]);
+  igual("eliminar el asiento libera los documentos para volver a cobrarlos", lq.liberado, [["b1", "f1", "n1"], 0]);
+  igual("en compras se registra el pago de la misma forma, todo o nada", lq.compra, ["PAGO DE PROVEEDORES MARZO 2053", "COMPRA"]);
+  igual("en contabilidad simplificada el módulo no aplica", lq.simple, [0, ""]);
 
   console.log("F29 declarado: registrar el pago en el libro de caja y F29 sin pago");
   const pg = await page.evaluate(async () => {
