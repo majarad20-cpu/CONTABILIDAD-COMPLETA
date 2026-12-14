@@ -1809,6 +1809,31 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("la pantalla ofrece las propuestas con botón a Cobros y Pagos, y «Ver en el editor» abre el asiento con su glosa", [asm.filas, asm.botonModulo, asm.editor], [5, ["Registrar cobros", "Registrar pagos"], ["editor", "C. MONETARIA REMANENTE IVA CF MAYO 2051", 2]]);
   igual("crear los seleccionados guarda un asiento por cada uno (sin el desmarcado) y respeta el monto editado", [asm.creados, asm.costo], [["AJUSTE IVA CREDITO FISCAL MAYO 2051", "AJUSTE IVA DEBITO FISCAL MAYO 2051", "C. MONETARIA REMANENTE IVA CF MAYO 2051", "COSTO DE VENTAS 2051-05 - INSUMOS Y SERVICIOS CONSUMIDOS EN EL MES"], [["5.1.01", 900000, 0], ["1.1.11", 0, 900000]]]);
 
+  const mi = await page.evaluate(async () => {
+    const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id, sl = S.lista, r = {};
+    const asi = (fecha, glosa, lin) => ({ id: "mi" + Math.random().toString(36).slice(2), numero: 1, fecha, glosa, lineas: lin, total: 0, apertura: false, cierre: false, creado: 1 });
+    const est = () => Object.fromEntries(propuestasAsientosMes("2053-05").filter((x) => ["cm", "ivacred", "ivadeb"].includes(x.k)).map((x) => [x.k, x.estado]));
+    const t = { ...(e0.tributarias || {}), iva_credito: id("1.1.09"), iva_debito: id("2.1.10"), remanente_iva: id("1.1.03"), cm_remanente: id("4.2.02") };
+    S.lista = [asi("2053-05-31", "CENTRALIZACIÓN COMPRAS MAYO 2053", [{ cuenta: id("1.1.11"), debe: 100000, haber: 0 }, { cuenta: id("1.1.09"), debe: 19000, haber: 0 }, { cuenta: id("2.1.01"), debe: 0, haber: 119000 }])];
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", tributarias: t }); await w(250);
+    r.auto = [metodoIva(), est().ivacred];
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", tributarias: { ...t, remanente_iva: undefined } }); await w(250);
+    r.autoSinRem = metodoIva();
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", tributarias: t, iva_metodo: "neteo" }); await w(250);
+    r.neteo = [metodoIva(), est()];
+    S.vista = "asientosmes"; S.amPeriodo = "2053-05"; S.amPeriodoEid = S.eid; render(); await w();
+    r.pantalla = /no aplica/i.test(document.querySelector("main").innerText);
+    S.vista = "tributarias"; render(); await w();
+    r.selector = document.querySelector("#tr-ivametodo")?.value;
+    document.querySelector("#tr-ivametodo").value = "ajustes"; document.querySelector('form[data-form="tributarias"]').requestSubmit(); await w(500);
+    r.guardado = [empresa().iva_metodo, metodoIva()];
+    await BD.setEmpresa(S.eid, e0); await w(300); S.lista = sl; ir("inicio");
+    return r;
+  });
+  igual("por defecto la empresa con cuenta de remanente usa ajustes mensuales y sin ella se netea", [mi.auto, mi.autoSinRem], [["ajustes", "propuesta"], "neteo"]);
+  igual("con IVA neteado al pagar el F29, Asientos del mes no propone ajustes ni corrección monetaria", [mi.neteo, mi.pantalla], [["neteo", { cm: "noaplica", ivacred: "noaplica", ivadeb: "noaplica" }], true]);
+  igual("el método de IVA se elige y se guarda en Cuentas tributarias", [mi.selector, mi.guardado], ["neteo", ["ajustes", "ajustes"]]);
+
   const pm = await page.evaluate(async () => {
     const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), sb = S.f29Borradores, sl = S.lista, r = {};
     await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", tasa_ppm: null }); await w(250);
