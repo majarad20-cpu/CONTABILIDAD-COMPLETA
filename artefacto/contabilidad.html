@@ -439,7 +439,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.27.0";
+const VERSION = "2.27.1";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -7817,7 +7817,7 @@ function cuerpoPreviaF22(r, c) {
   const sinF29 = Array.from({ length: 12 }, (_, i) => `${r.anio}-${String(i + 1).padStart(2, "0")}`).filter((p) => !S.f29Borradores.some((x) => x.id === p)).map((p) => mesCap(p));
   return `<section class="caja"><h2>Información previa al F22 · año comercial ${r.anio} (año tributario ${r.anio + 1})</h2>
     <p class="ayuda">Antes de armar el borrador: qué información tiene el SII sobre la empresa (registro de ventas y compras, F29, DJ 1887, boletas y Previred, según lo que cargaste) y qué dicen los libros, mes a mes y totalizado por año. Las filas «SII» salen de lo cargado desde el SII; las filas «Sistema», de la contabilidad. Las filas de diferencia marcan ✓ cuando coinciden.</p>
-    ${sinF29.length ? `<div class="aviso">No hay F29 guardado para: ${sinF29.join(", ")}. Esos meses quedan en blanco en las filas del F29.</div>` : `<div class="aviso ok">Los 12 F29 del año están guardados.</div>`}
+    ${r.regimen === "d8" ? "" : sinF29.length ? `<div class="aviso">No hay F29 guardado para: ${sinF29.join(", ")}. Esos meses quedan en blanco en las filas del F29.</div>` : `<div class="aviso ok">Los 12 F29 del año están guardados.</div>`}}
     ${esSimplificada() ? `<div class="aviso">Contabilidad simplificada: las filas «Sistema» salen de los asientos, que esta empresa no lleva; usa el libro de caja.</div>` : ""}</section>
   <section class="caja"><h3>Propuesta del SII para el F22, con la información cargada</h3><div class="tabla"><table><thead><tr><th>Código</th><th>Concepto</th><th class="num">Propuesta del SII</th><th class="num">Borrador del sistema</th><th class="num">Diferencia</th><th class="num">F22 declarado</th></tr></thead><tbody>
     ${resumen.map(([cd, gl, v]) => `<tr><td class="cod">${cd}</td><td>${esc(gl)}</td><td class="num">${num(v)}</td><td class="num">${num(k[cd])}</td><td class="num">${v == null ? "" : (k[cd] || 0) - v ? `<strong>${clp((k[cd] || 0) - v)}</strong>` : "✓"}</td><td class="num">${cod[cd] != null ? clp(cod[cd]) : ""}</td></tr>`).join("")}</tbody></table></div>
@@ -7891,13 +7891,8 @@ const F22_D8_IMP = [["78", "Retención del IA sobre rentas asignadas empresas ac
 /* Pestañas del F22 de la Pro Pyme transparente: una por recuadro, en el orden del formulario. */
 const PESTANAS_F22_D8 = [["borrador", "Resumen F22"], ["r5", "R5 · Crédito ingreso diferido"], ["r6", "R6 · Datos informativos"], ["r7", "R7 · Ingreso diferido"], ["r10", "R10 · Depreciación"], ["r22", "R22 · Base imponible"], ["r23", "R23 · CPTS"], ["r24", "R24 · Préstamos tasa 0 %"], ["imp", "Impuestos y PPM"]];
 const TABS_F22_D8 = PESTANAS_F22_D8.map(([k]) => k).filter((k) => k !== "borrador");
-/* R5, R7, R10 y R24 son opcionales: se muestran si tienen datos (declarados, comentarios o depreciación acelerada) o si se piden en el Resumen. */
-function pestanasF22D8(r) {
-  const cods = { r5: F22_D8_R5.map((x) => x[0]), r7: F22_D8_R7.filas.flatMap((x) => x[2]), r10: F22_D8_R10.map((x) => x[0]), r24: F22_D8_R24.map((x) => x[0]) };
-  const man = manualF22(r.anio), cod = f22Declarado(r.anio)?.codigos || {};
-  const tiene = (k) => cods[k].some((cd) => man.decl[cd] != null || man.coment[cd] || cod[cd] != null) || (k === "r10" && S.activos.some((a) => a.acelerada));
-  return PESTANAS_F22_D8.filter(([k]) => !cods[k] || S.f22D8Opc || tiene(k));
-}
+/* Todos los recuadros del F22 de la Pro Pyme transparente se muestran: son la información que se debe llenar por defecto. */
+const pestanasF22D8 = () => PESTANAS_F22_D8;
 const F22_D8_TITULOS = { r5: "RECUADRO N° 5 : CRÉDITO POR INGRESO DIFERIDO PROPIETARIOS DE EMPRESAS RÉGIMEN TRANSPARENCIA TRIBUTARIA, ART. 14 LETRA D) N°8 LIR", r6: "RECUADRO N° 6 : DATOS INFORMATIVOS", r7: "RECUADRO N° 7 : INGRESO DIFERIDO Y SALDOS PENDIENTES DE AMORTIZACIÓN",
   r10: "RECUADRO N° 10 : DEPRECIACIÓN", r22: "RECUADRO N° 22 : BASE IMPONIBLE RÉGIMEN DE TRANSPARENCIA TRIBUTARIA (ART. 14 LETRA D) N° 8 LIR) · PERCIBIDO O PAGADO", r23: "RECUADRO N° 23 : CPTS RÉGIMEN DE TRANSPARENCIA TRIBUTARIA (ART. 14 LETRA D) N° 8 LIR)",
   r24: "RECUADRO N° 24 : PAGO PRÉSTAMOS TASA 0% PERCIBIDOS EN EL AÑO COMERCIAL 2020 Y/O 2021 (PRÉSTAMOS SOLIDARIOS DEL ESTADO)", imp: "IMPUESTOS ANUALES A LA RENTA Y DEDUCCIONES" };
@@ -8038,8 +8033,8 @@ function cuerpoOperacionRenta(r, c) {
   <p class="ayuda">Resume con qué información se cuenta para preparar el F22 del año tributario ${d.anio + 1}: los saldos que vienen del F22 anterior, las declaraciones juradas, y el avance de la contabilidad y de los registros mes a mes. Se actualiza solo con lo que se cargue en el programa.</p>
   <div class="tarjetas"><div class="tarjeta"><span>Meses contabilizados</span><strong>${d.contabilizados} de ${d.transcurridos}</strong></div><div class="tarjeta"><span>F29 declarados</span><strong>${d.f29Dec}</strong></div><div class="tarjeta ${d.pend.length ? "neg" : ""}"><span>Pendientes</span><strong>${d.pend.length}</strong></div></div>
   ${d.pend.length ? `<div class="caja"><h3>Pendientes</h3>${d.pend.map((p) => `<p class="ayuda">⚠ ${esc(p)}</p>`).join("")}</div>` : `<div class="caja"><p>No hay pendientes: la información del año está completa.</p></div>`}
-  <h3>Saldos de partida${d.prev?.fuente ? ` · fuente: ${esc(d.prev.fuente)}` : ""}</h3>
-  <div class="tabla"><table><thead><tr><th>Concepto</th><th class="num">Monto</th></tr></thead><tbody>${d.saldos.map(([n, v]) => `<tr><td>${n}</td><td class="num">${v == null ? nd : clp(v)}</td></tr>`).join("")}</tbody></table></div>
+${r.regimen === "d8" ? `<h3>Saldos de partida</h3><p class="ayuda">Los saldos iniciales (CPTS inicial y pérdida de arrastre) se comparan con el F22 del año anterior en <button class="btn enlace" type="button" data-pestana="renta:previa">Información previa</button>.</p>` : `  <h3>Saldos de partida${d.prev?.fuente ? ` · fuente: ${esc(d.prev.fuente)}` : ""}</h3>
+  <div class="tabla"><table><thead><tr><th>Concepto</th><th class="num">Monto</th></tr></thead><tbody>${d.saldos.map(([n, v]) => `<tr><td>${n}</td><td class="num">${v == null ? nd : clp(v)}</td></tr>`).join("")}</tbody></table></div>`}
   <h3>Declaraciones del año anterior</h3>
   <div class="tabla"><table><thead><tr><th>Documento</th><th>Cargado</th><th>Detalle</th></tr></thead><tbody>${d.dj.map(([n, v, t]) => `<tr><td>${n}</td><td>${ok(v)}</td><td>${esc(t)}</td></tr>`).join("")}</tbody></table></div>
   <h3>Avance del año comercial ${d.anio}</h3>
@@ -8079,7 +8074,7 @@ function cuerpoBorradorF22(r, c, tab = "borrador") {
   const impuestos = `<div class="tabla"><table><thead><tr><th>Línea</th><th>Glosa</th><th>Código</th><th class="num">Contabilidad</th><th class="num">Declarado o por declarar</th><th class="num">Diferencia</th><th>Comentarios</th><th></th></tr></thead><tbody>${F22_IMPUESTOS.map(([ln, gl, cd, sg]) => `<tr class="${sg === "=" ? "sub" : ""}"><td>${ln}</td><td>${esc(gl)}${b.origen[cd] && mostrar(cd) ? `<br><small class="ayuda">${esc(b.origen[cd])}</small>` : ""}</td><td class="cod">${cd}</td><td class="num">${mostrar(cd)}</td>${celdaDec(cd)}<td>${sg}</td></tr>`).join("")}</tbody></table></div>`;
   const caja = (tit, cuerpo, nota = "") => `<section class="caja"><h3>${tit}</h3>${cuerpo}${nota ? `<p class="ayuda">${nota}</p>` : ""}</section>`;
   if (r.regimen === "d8") {
-    const av = [...c.alertas];
+    const av = [];
     if (esSimplificada()) av.unshift("Contabilidad simplificada: el borrador se arma con el libro de caja (ingresos percibidos y egresos pagados que afectan la base). No hay balance: los datos de balance del recuadro 6 y el capital propio dependen de lo que ingreses en las pestañas respectivas.");
     if (r.anio < 2025) av.unshift(`La estructura de códigos es la del F22 AT2026 (año comercial 2025). Para el año comercial ${r.anio} el formulario pudo ser distinto: compara con el F22 de ese año antes de usar los códigos.`);
     if (Math.abs(k.dif_1630) > 1) av.push(`La base del recuadro 22 (código 1630) difiere en $${clp(k.dif_1630)} de la base del borrador de la Pro Pyme general: revisa los ajustes manuales y las partidas del art. 21.`);
@@ -8089,12 +8084,12 @@ function cuerpoBorradorF22(r, c, tab = "borrador") {
     const nota = "Cada cifra sale de la contabilidad (ingresos percibidos y egresos pagados). Al lado tienes lo declarado o por declarar y la diferencia. Compara siempre con la propuesta del SII antes de declarar.";
     const cuadro = (tit, cuerpo, extra = "") => `<section class="caja"><h2>${tit}</h2><p class="ayuda">${nota}</p>${extra}${cuerpo}${acciones}</section>`;
     if (tab === "borrador") {
-      const prop = c.atribuida.length ? `<div class="tabla"><table><thead><tr><th>Propietario</th><th>RUT</th><th class="num">Participación (%)</th><th class="num">Base imponible asignada</th></tr></thead><tbody>${c.atribuida.map((p) => `<tr><td>${esc(p.nombre || "")}</td><td>${esc(p.rut || "")}</td><td class="num">${comaDecimal(p.porcentaje)}</td><td class="num">${clp(Math.max(k[1630], 0) * Math.round((p.porcentaje || 0) * 100) / 10000)}</td></tr>`).join("")}</tbody></table></div>` : "";
+      const prop = c.atribuida.length ? `<p class="ayuda">${c.atribuida.length} propietario(s) con ${comaDecimal(r.propietarios.reduce((t, p) => t + (p.porcentaje || 0), 0))} % de participación. El detalle de la renta atribuida a cada uno está en <button class="btn enlace" type="button" data-pestana="renta:rli">Renta líquida imponible</button> (sección Propietarios).</p>` : "";
       return `<section class="caja"><h2>F22 · Pro Pyme transparente (art. 14 letra D N° 8) · año comercial ${r.anio} (año tributario ${r.anio + 1})</h2>
-        <p class="ayuda">La empresa no paga impuesto de primera categoría: la base imponible se asigna a los propietarios, que la declaran en su F22 aunque no retiren. Cada recuadro del formulario está en su pestaña: R6, R22, R23 e Impuestos y PPM. Los recuadros R5, R7, R10 y R24 son opcionales: aparecen cuando tienen datos o con el botón de abajo.</p>
+        <p class="ayuda">La empresa no paga impuesto de primera categoría: la base imponible se asigna a los propietarios, que la declaran en su F22 aunque no retiren. Cada recuadro del formulario está en su pestaña: R5, R6, R7, R10, R22, R23, R24 e Impuestos y PPM.</p>
         ${av.length ? `<div class="aviso"><ul style="margin:.2em 0;padding-left:1.2em">${av.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></div>` : `<div class="aviso ok">Sin observaciones.</div>`}
         <div class="tarjetas"><div class="tarjeta"><span>Base imponible a asignar (1630)</span><strong>$${clp(k[1630])}</strong></div><div class="tarjeta"><span>CPTS final (1581 / 1583)</span><strong>$${clp(k[1581] || -k[1583])}</strong></div><div class="tarjeta"><span>PPM puesto a disposición (1645)</span><strong>$${clp(k[1645])}</strong></div></div>
-        ${prop}<div class="acciones"><button class="btn sec" type="button" data-n="f22d8-opc">${S.f22D8Opc ? "Ocultar" : "Mostrar"} recuadros opcionales (R5, R7, R10, R24)</button></div>${acciones}</section>
+        ${prop}${acciones}</section>
         <p class="ayuda">Borrador referencial calculado desde la contabilidad. Compara siempre con la propuesta del SII y con los recuadros del F22 antes de declarar.</p>`;
     }
     const sinFilas6 = (lista) => lista.reduce((grupos, it) => { if (it[0] === "#") grupos.push({ tit: it[1], lista: [] }); else (grupos.at(-1) || grupos[grupos.push({ tit: "", lista: [] }) - 1]).lista.push(it); return grupos; }, []);
@@ -8838,7 +8833,6 @@ document.addEventListener("click", (ev) => {
     case "f22-editar": S.f22Editar = true; render(); break;
     case "f22-cancelar-edicion": S.f22Editar = false; S.confirmar = null; render(); break;
     case "f22b-recalcular": if (leerManualF22()) render(); break;
-    case "f22d8-opc": S.f22D8Opc = !S.f22D8Opc; render(); break;
     case "f22b-guardar": guardarBorradorF22(); break;
     case "f22b-quitar": quitarBorradorF22(); break;
     case "cert-1887": S.informe = () => informeCertificado1887(+(S.djAnio || empresa().ejercicio), id); exportar("pdf"); break;
