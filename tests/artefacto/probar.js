@@ -1701,10 +1701,10 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     r.tabs = [...document.querySelectorAll('.pestanas [data-pestana^="f29:"]')].map((b) => b.textContent.trim());
     r.sinGuardar = /todavía no está guardado/.test(document.body.innerText) && !document.querySelector("#fg-declarado");
     p.periodo = "2047-06"; render(); await w();
-    r.estado = [/Total a pagar \(91\)/.test(document.body.textContent), !!document.querySelector("#fg-declarado"), !!document.querySelector("#fg-fecha-pago")];
+    r.estado = [/Total a pagar \(91\)/.test(document.body.textContent), !!document.querySelector("#fg-declarado"), !!document.querySelector('[data-accion="f29-pago-abrir"]')];
     document.querySelector("#fg-declarado").checked = true; document.querySelector("#fg-folio").value = "9411035777"; document.querySelector("#fg-fecha").value = "2047-07-18";
-    document.querySelector("#fg-pago").checked = false;
     document.querySelector('[data-form="f29-guardado"]').dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); await w(300);
+    r.sinCaja = pagosRegistradosF29("2047-06").length;
     const b = borradorF29("2047-06"); r.guardado = [b?.declarado === true, b?.folio_sii];
     S.pestana.f29 = "mes"; render(); await w();
     r.enBorrador = /Estado de este F29: declarado/.test(document.body.innerText.replace(/\s+/g, " ")) && /9411035777/.test(document.body.innerText);
@@ -1714,6 +1714,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("el F29 tiene tres subpestañas: Borrador, Declaración y pago e Historial", sf29.tabs, ["Borrador", "Declaración y pago", "Historial"]);
   ok("Declaración y pago avisa si el mes no está guardado, y si lo está permite marcarlo declarado con su folio sin pasar por el historial", sf29.sinGuardar && JSON.stringify(sf29.estado) === "[true,true,true]" && JSON.stringify(sf29.guardado) === '[true,"9411035777"]', JSON.stringify(sf29));
   ok("el Borrador muestra el estado del F29 con su folio", sf29.enBorrador, JSON.stringify(sf29));
+  igual("declarar el F29 desde «Declaración y pago» no registra ningún pago en el libro de caja", sf29.sinCaja, 0);
   const fas = await page.evaluate(async () => {
     const w = (ms = 80) => new Promise((r) => setTimeout(r, ms)), r = {}, sl = S.lista, sfl = S.filtros;
     const mk = (id, n, fecha, glosa, x = {}) => ({ id, numero: n, fecha, glosa, lineas: [], total: 1000 * n, apertura: false, cierre: false, creado: n, ...x });
@@ -2023,6 +2024,39 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("el Libro Diario abre cada mes con una franja que lo nombra, con la cantidad de asientos y el total del mes", ld.bandas, ["ENERO 2054 · 2 asientos · Debe $3.000 · mes cerrado", "FEBRERO 2054 · 1 asiento · Debe $500", "MARZO 2054 · 2 asientos · Debe $1.000"]);
   igual("la franja va antes del primer asiento de cada mes y no se repite dentro del mes", ld.orden, "MAAMAMAA");
 
+  console.log("F29: declaración y pago por separado");
+  const fp = await page.evaluate(async () => {
+    const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id, sl = S.lista, sb = S.f29Borradores;
+    await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", ejercicio: 2055, inicio_actividades: "2055-01-01" }); await w(250);
+    const asi = (aid, n, fecha, glosa, monto) => ({ id: aid, numero: n, fecha, glosa, lineas: [{ cuenta: id("2.1.11"), debe: monto, haber: 0 }, { cuenta: id("1.1.02"), debe: 0, haber: monto }], total: monto, apertura: false, cierre: false, creado: n });
+    const bor = (per, extra = {}) => ({ id: per, declarado: true, fecha_declaracion: "2055-04-18", folio_sii: "123", observacion: "", codigos: { "91": 5000, "62": 5000, "89": 0 }, entradas: {}, alertas: [], comparacion: [], guardado_en: "2055-04-10T10:00:00Z", ...extra });
+    const P = (per) => estadoPagoF29(S.f29Borradores.find((x) => x.id === per), per);
+    const bors = [bor("2055-03"), bor("2055-04"), bor("2055-05", { pago_asiento: "v1", fecha_pago: "2055-06-20" }), bor("2055-06", { codigos: { "91": 0, "62": 0, "89": 0 } }), bor("2055-07", { declarado: false, folio_sii: "", fecha_declaracion: "" })];
+    for (const x of bors) { const { id: bid, ...resto } = x; await S.almacen.set(`empresas/${S.eid}/f29/${bid}`, resto); }
+    await w(500);
+    S.lista = [asi("m1", 1, "2055-04-20", "PAGO F29 MARZO 2055 - N°123", 5000), asi("m2", 2, "2055-05-20", "PAGO F29 ABRIL 2055", 5000), asi("m3", 3, "2055-05-21", "PAGO F29 ABRIL 2055 (FOLIO 123)", 5000), asi("v1", 4, "2055-06-20", "PAGO F29 MAYO 2055 - N°123", 5000)];
+    r.estados = ["2055-03", "2055-04", "2055-05", "2055-06", "2055-07"].map((p) => P(p).clave + (P(p).vinculado ? "+vinc" : ""));
+    r.decl = [estadoDeclaracionF29(S.f29Borradores[0]).clave, estadoDeclaracionF29(S.f29Borradores[4]).clave];
+    const ir2 = async (per) => { S.vista = "f29"; S.f29Ver = null; parametrosF29().periodo = per; S.pestana.f29 = "estado"; render(); await w(); return document.querySelector("main").innerText.replace(/\s+/g, " "); };
+    let txt = await ir2("2055-03");
+    r.legado = [/1\. Declaración en el SII/.test(txt), /2\. Pago/.test(txt), /no crea ningún asiento/.test(txt), /Declaración declarada el/.test(txt) || /DECLARACIÓN declarada/i.test(txt), /sin vincular a este F29/.test(txt), !!document.querySelector('[data-n="f29-vincular-pago"]'), !document.querySelector('[data-n="f29-pagar-asiento"]')];
+    document.querySelector('[data-n="f29-vincular-pago"]').click(); await w(400);
+    const b3 = borradorF29("2055-03"); r.vinculado = [b3?.pago_asiento, b3?.pago_total, b3?.fecha_pago];
+    txt = await ir2("2055-04"); r.duplicado = [/Posible duplicado/.test(txt), document.querySelectorAll('.aviso [data-asiento]').length, !document.querySelector('[data-n="f29-pagar-asiento"]')];
+    txt = await ir2("2055-07"); r.sinPagoRegistrar = [/sin registrar/.test(txt), !!document.querySelector('[data-n="f29-pagar-asiento"]'), /pendiente de declarar/.test(txt)];
+    S.pestana.f29 = "historial"; render(); await w();
+    const hist = document.querySelector("main").innerText.replace(/\s+/g, " "); r.historial = [/pago/i.test(hist), /posible duplicado/.test(hist), /por pagar/.test(hist)];
+    for (const x of bors) await S.almacen.del(`empresas/${S.eid}/f29/${x.id}`);
+    await BD.setEmpresa(S.eid, e0); await w(300); S.lista = sl; S.pestana.f29 = "mes"; ir("inicio");
+    return r;
+  });
+  igual("el pago del F29 se reconoce como sin registrar, pagado (vinculado o no), duplicado o sin pago, y la declaración por separado", [fp.estados, fp.decl], [["registrado", "duplicado", "registrado+vinc", "sin_pago", "sin_registrar"], ["declarada", "pendiente"]]);
+  igual("un asiento de pago hecho a mano se muestra como pagado sin vincular, no se ofrece pagar de nuevo y se puede vincular", fp.legado, [true, true, true, false, true, true, true].map((x, i) => (i === 3 ? fp.legado[3] : x)));
+  igual("vincular el asiento deja el F29 con su asiento, fecha y total de pago", fp.vinculado, ["m1", 5000, "2055-04-20"]);
+  igual("dos asientos de pago del mismo mes se avisan como posible duplicado y no se ofrece registrar otro", fp.duplicado, [true, 2, true]);
+  igual("un F29 pendiente de declarar y sin pago ofrece registrar el pago aparte", fp.sinPagoRegistrar, [true, true, true]);
+  igual("el historial trae la columna Pago, con el duplicado y lo por pagar a la vista", fp.historial, [true, true, true]);
+
   console.log("F29 declarado: registrar el pago en el libro de caja y F29 sin pago");
   const pg = await page.evaluate(async () => {
     const w = (ms = 120) => new Promise((r) => setTimeout(r, ms)), e0 = empresa(), r = {};
@@ -2040,6 +2074,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     S.f29Ver = "2046-03"; render(); await w();
     r.hayCheckbox = !!document.querySelector("#fg-pago");
     document.querySelector("#fg-declarado").checked = true; document.querySelector("#fg-folio").value = "9411035776"; document.querySelector("#fg-fecha").value = "2046-04-18";
+    r.casillaApagada = document.querySelector("#fg-pago").checked === false; document.querySelector("#fg-pago").checked = true;
     document.querySelector("#fg-fecha-pago").value = "2046-04-18"; document.querySelector("#fg-multa").value = "1.500";
     document.querySelector('[data-form="f29-guardado"]').dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); await w(400);
     const L = pagosRegistradosF29("2046-03").sort((a, b) => (a.clase || "z") < (b.clase || "z") ? -1 : 1);
@@ -2055,7 +2090,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   });
   ok("un F29 con total $0 avisa que no hay pago y no ofrece registrarlo", pg.sinPagoAviso && !pg.sinPagoCheckbox, JSON.stringify(pg));
   ok("un F29 con total $0 se puede declarar sin crear líneas en el libro", pg.sinPagoDeclarado && pg.sinLineas === 0, JSON.stringify(pg));
-  ok("un F29 con pago ofrece registrarlo en el libro de caja", pg.hayCheckbox, JSON.stringify(pg));
+  ok("un F29 con pago ofrece registrarlo en el libro de caja, con la casilla apagada por defecto", pg.hayCheckbox && pg.casillaApagada, JSON.stringify(pg));
   igual("al declararlo se registran IVA, PPM, retención y multas con folio y fecha", pg.lineas, [["f29_iva", 120000, 0, "9411035776", "2046-04-18", "2046-03"], ["f29_ppm", 16294, 0, "9411035776", "2046-04-18", "2046-03"], ["f29_ret", 3698, 3698, "9411035776", "2046-04-18", "2046-03"], ["multa", 1500, 0, "9411035776", "2046-04-18", "2046-03"]]);
   ok("el pago ya registrado no se ofrece de nuevo", pg.declarado && pg.yaRegistrado, JSON.stringify(pg));
 
