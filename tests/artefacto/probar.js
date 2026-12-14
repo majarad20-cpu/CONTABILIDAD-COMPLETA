@@ -1951,6 +1951,20 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   igual("el historial del régimen transparente usa los recuadros 22 y 23", d8t.hist, [true, true, false, false]);
   igual("el resumen del F22 transparente no repite la tabla de propietarios y apunta a la renta líquida imponible", d8t.resumen, [false, true]);
 
+  console.log("F22 transparente: propietarios de la ficha y retiros");
+  const pret = await page.evaluate(async () => {
+    const r = {}, e0 = empresa(), sr = S.renta, sc = S.caja, sre = S.rentaEdit, w = (ms = 200) => new Promise((x) => setTimeout(x, ms));
+    try {
+      await BD.setEmpresa(S.eid, { ...e0, regimen: "Pro Pyme transparente (14 D N° 8)", propietarios: [{ nombre: "SOCIO UNICO", rut: "19.400.584-9", part_capital: 100, part_utilidades: 100, representante: false }] }); await w(300);
+      S.renta = []; S.rentaEdit = null; S.rentaAnio = 2031;
+      const n = rentaActual(); r.prop = n.propietarios.map((p) => [p.nombre, p.porcentaje]);
+      const ya = rentaActual(); ya.regimen === "d8" && (ya.retiros = []);
+      const vc = retirosContables, ids = S.cuentas.find((x) => x.nombre === "Retiros de socios")?.id; r.tieneCuenta = !!ids;
+    } catch (e) { r.err = e.message; }
+    S.renta = sr; S.rentaEdit = sre; await BD.setEmpresa(S.eid, e0); await w(300);
+    return r; });
+  igual("al abrir la renta de un año nuevo en el régimen transparente, los propietarios salen de los socios de la ficha con su % de utilidades", [pret.err, pret.prop], [undefined, [["SOCIO UNICO", 100]]]);
+
   console.log("Cierre del mes guiado");
   const cmo = await page.evaluate(async () => {
     const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id, sl = S.lista, sr = S.rcv, sb = S.f29Borradores, sa = S.activos, st = S.trabajadores, sp = S.previred;

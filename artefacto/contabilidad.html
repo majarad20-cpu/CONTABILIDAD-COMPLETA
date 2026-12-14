@@ -439,7 +439,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.27.4";
+const VERSION = "2.27.5";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -7224,7 +7224,9 @@ const reajustado = (monto, pct) => Math.round(monto * (1 + pct / 100));
 
 function nuevaRenta(anio) {
   const regimen = regimenSugerido();
-  return completarRenta({ anio, regimen, tasa: REGIMENES_RENTA[regimen][1](anio), observacion: "", perdida_anterior: rentaPrevia(anio)?.perdida_siguiente || 0 });
+  /* Los propietarios salen de los socios de la ficha de la empresa (% de utilidades). */
+  const socios = propietarios().filter((p) => (+p.part_utilidades || 0) > 0).map((p) => ({ nombre: p.nombre, rut: p.rut, porcentaje: +p.part_utilidades }));
+  return completarRenta({ anio, regimen, tasa: REGIMENES_RENTA[regimen][1](anio), observacion: "", perdida_anterior: rentaPrevia(anio)?.perdida_siguiente || 0, propietarios: socios });
 }
 function completarRenta(r) {
   if (!REGIMENES_RENTA[r.regimen]) r.regimen = regimenSugerido();
@@ -7459,8 +7461,10 @@ function retirosContables(anio) {
 }
 /* Retiros de la contabilidad que aún no están en la lista de la renta (se reconocen por su referencia). */
 function retirosFaltantes(r) { const ya = new Set(r.retiros.map((x) => x.ref).filter(Boolean)); return retirosContables(r.anio).filter((x) => !ya.has(x.ref)); }
+/* Propietarios con % para repartir los retiros: los de la renta del año o, si no hay, los socios de la ficha (% de utilidades). */
+const sociosDeRenta = (r) => { const de = (l, k) => l.map((p) => ({ nombre: p.nombre, rut: p.rut, porcentaje: +p[k] || 0 })).filter((p) => p.porcentaje > 0); const x = de(r.propietarios, "porcentaje"); return x.length ? x : de(propietarios(), "part_utilidades").length ? de(propietarios(), "part_utilidades") : de(propietarios(), "porcentaje"); };
 function traerRetirosContables() {
-  const r = rentaActual(), falta = retirosFaltantes(r), socios = propietarios().filter((p) => (p.porcentaje || 0) > 0);
+  const r = rentaActual(), falta = retirosFaltantes(r), socios = sociosDeRenta(r);
   if (!falta.length) { aviso("No hay retiros nuevos en la contabilidad."); return; }
   for (const x of falta) {
     if (socios.length < 2) { r.retiros.push({ fecha: x.fecha, nombre: socios[0]?.nombre || "", rut: socios[0]?.rut || "", monto: x.monto, pct: null, credito: 0, ref: x.ref, glosa: x.glosa }); continue; }
@@ -7905,9 +7909,10 @@ function valoresF22D8(r, c, k) {
   v[1580] = rd(k[1445]); v[1582] = rd(k[1446]); v[1573] = rd(k[1374]); v[1574] = rd(k[1375]); v[1575] = rd(k[1376]);
   v[1712] = Math.max(v[1630], 0); v[1713] = Math.max(-v[1630], 0); v[1714] = v[1627] || 0; v[1576] = rd(k[1704]); v[1577] = rd(k[1431]); v[1716] = v[1609] || 0; v[1578] = v[1605] || 0;
   v[1584] = rd((k[1380] || 0) + (k[1377] || 0)); v[1585] = rd((k[1381] || 0) + (k[1378] || 0));
-  v[1581] = Math.max(cp, 0); v[1583] = Math.max(-cp, 0);
   const suma = (v[1580] || 0) - (v[1582] || 0) + (v[1573] || 0) + (v[1574] || 0) - (v[1575] || 0) + v[1712] - v[1713] + (v[1714] || 0) - (v[1576] || 0) - (v[1577] || 0) - v[1716] - v[1578] + v[1584] - v[1585];
-  v.dif_cpts8 = cp - suma;
+  /* El CPTS final sale de la suma de los códigos ya redondeados, para que el recuadro cuadre al peso; la diferencia con el cálculo exacto solo se avisa si pasa de $1 de redondeo. */
+  v[1581] = Math.max(suma, 0); v[1583] = Math.max(-suma, 0);
+  v.dif_cpts8 = Math.abs(cp - suma) <= 1 ? 0 : cp - suma;
   v[1645] = rd(c.ppmMonto);
   v[122] = k[122]; v[123] = k[123];
   return v;
