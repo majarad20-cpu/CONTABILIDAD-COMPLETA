@@ -439,7 +439,7 @@ tr[data-mov].sobre-abajo > td { box-shadow: inset 0 -3px 0 var(--accent); }
 const PLAN_BASE = [["1","ACTIVO",0],["1.1","ACTIVO CIRCULANTE",0],["1.1.01","Caja",1],["1.1.02","Banco",1],["1.1.03","Depósitos a plazo",1],["1.1.04","Clientes",1],["1.1.05","Documentos por cobrar",1],["1.1.06","Deudores varios",1],["1.1.07","Provisión deudores incobrables",1],["1.1.08","Anticipo a proveedores",1],["1.1.09","IVA crédito fiscal",1],["1.1.10","Pagos provisionales mensuales (PPM)",1],["1.1.11","Mercaderías",1],["1.2","ACTIVO FIJO",0],["1.2.01","Terrenos",1],["1.2.02","Construcciones",1],["1.2.03","Maquinarias y equipos",1],["1.2.04","Vehículos",1],["1.2.05","Muebles y útiles",1],["1.2.06","Equipos computacionales",1],["1.2.07","Depreciación acumulada",1],["1.3","OTROS ACTIVOS",0],["1.3.01","Garantías entregadas",1],["1.3.02","Intangibles",1],["2","PASIVO",0],["2.1","PASIVO CIRCULANTE",0],["2.1.01","Proveedores",1],["2.1.02","Préstamos bancarios de corto plazo",1],["2.1.03","Documentos por pagar",1],["2.1.04","Acreedores varios",1],["2.1.05","Anticipo de clientes",1],["2.1.06","Remuneraciones por pagar",1],["2.1.07","Cotizaciones previsionales por pagar",1],["2.1.08","Retención de honorarios por pagar",1],["2.1.09","Impuesto único por pagar",1],["2.1.10","IVA débito fiscal",1],["2.1.11","PPM por pagar",1],["2.1.12","Impuesto a la renta por pagar",1],["2.2","PASIVO DE LARGO PLAZO",0],["2.2.01","Préstamos bancarios de largo plazo",1],["2.2.02","Obligaciones por leasing",1],["3","PATRIMONIO",0],["3.1","CAPITAL Y RESERVAS",0],["3.1.01","Capital",1],["3.1.02","Utilidades retenidas",1],["3.1.03","Pérdidas acumuladas",1],["3.1.04","Resultado del ejercicio",1],["3.1.05","Retiros de socios",1],["4","INGRESOS",0],["4.1","INGRESOS DE EXPLOTACIÓN",0],["4.1.01","Ventas",1],["4.1.02","Ingresos por servicios",1],["4.2","INGRESOS NO OPERACIONALES",0],["4.2.01","Intereses ganados",1],["4.2.02","Otros ingresos",1],["5","GASTOS",0],["5.1","COSTOS DE EXPLOTACIÓN",0],["5.1.01","Costo de ventas",1],["5.2","GASTOS DE ADMINISTRACIÓN Y VENTAS",0],["5.2.01","Remuneraciones",1],["5.2.02","Leyes sociales (aporte patronal)",1],["5.2.03","Honorarios",1],["5.2.04","Arriendos",1],["5.2.05","Servicios básicos",1],["5.2.06","Gastos de oficina",1],["5.2.07","Publicidad",1],["5.2.08","Mantención y reparaciones",1],["5.2.09","Seguros",1],["5.2.10","Depreciación del ejercicio",1],["5.2.11","Patentes y contribuciones",1],["5.2.12","Gastos generales",1],["5.3","GASTOS NO OPERACIONALES",0],["5.3.01","Intereses y gastos bancarios",1],["5.3.02","Multas e intereses fiscales",1],["5.3.03","Otros gastos",1],["5.4","IMPUESTO A LA RENTA",0],["5.4.01","Impuesto a la renta de primera categoría",1]];
 const TIPO_POR_DIGITO = { "1": "ACTIVO", "2": "PASIVO", "3": "PATRIMONIO", "4": "INGRESO", "5": "GASTO" };
 /* Número de versión del artefacto: súbelo con cada cambio (README, sección «Versiones»). */
-const VERSION = "2.24.6";
+const VERSION = "2.25.0";
 const NOMBRE_TIPO = { ACTIVO: "Activo", PASIVO: "Pasivo", PATRIMONIO: "Patrimonio", INGRESO: "Ingreso (ganancia)", GASTO: "Gasto (pérdida)" };
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const RESULTADO = new Set(["INGRESO", "GASTO"]);
@@ -716,7 +716,8 @@ function movimientosPorCuenta() {
 const SECCIONES_SIMPLE = [
   [null, [["inicio", "Inicio"], ["panel", "Panel de clientes"]]],
   ["Libros", [["caja", "Libro de caja e ingresos y egresos"]]],
-  ["Tributario", [["cierremes", "Cierre del mes"], ["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"]]],
+  ["Tributario", [["cierremes", "Cierre del mes"], ["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["dj", "Declaraciones juradas"]]],
+  ["Operación Renta", [["renta", "Operación Renta"]]],
   ["Gestión", [["rrhh", "Personal y remuneraciones"], ["activos", "Activo fijo"]]],
   ["Informes", [["resumen", "Resumen ejecutivo"]]],
   ["Comercial", [["cotizador", "Cotizaciones"], ["tarifario", "Tarifario y datos"]]],
@@ -725,7 +726,8 @@ const SECCIONES_SIMPLE = [
 const SECCIONES = [
   [null, [["inicio", "Inicio"], ["panel", "Panel de clientes"]]],
   ["Registro", [["nuevo", "+ Nuevo asiento"], ["cierremes", "Cierre del mes"], ["asientosmes", "Asientos del mes"], ["asientos", "Asientos"], ["cuentas", "Plan de cuentas"]]],
-  ["Tributario", [["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["renta", "Renta anual (F22)"], ["dj", "Declaraciones juradas"], ["tributarias", "Cuentas tributarias"]]],
+  ["Tributario", [["rcv", "Compras y ventas (RCV)"], ["sueldos", "Sueldo empresarial"], ["honorarios", "Honorarios"], ["f29", "Borrador F29"], ["dj", "Declaraciones juradas"], ["tributarias", "Cuentas tributarias"]]],
+  ["Operación Renta", [["renta", "Operación Renta"]]],
   ["Gestión", [["rrhh", "Personal y remuneraciones"], ["activos", "Activo fijo"], ["arriendos", "Arriendos"]]],
   ["Libros", [["diario", "Libro Diario"], ["mayor", "Libro Mayor"]]],
   ["Informes", [["resumen", "Resumen ejecutivo"], ["ocho", "Balance de 8 columnas"], ["resultados", "Estado de Resultados"], ["general", "Balance General"]]],
@@ -1364,7 +1366,7 @@ const REGIMENES_EMPRESA = ["Pro Pyme general (14 D N° 3)", "Pro Pyme transparen
 function selectorRegimen(e, nueva) {
   const actual = String(e?.regimen || "").trim(), lista = actual && !REGIMENES_EMPRESA.includes(actual) ? [actual, ...REGIMENES_EMPRESA] : REGIMENES_EMPRESA, sel = actual || (nueva ? REGIMENES_EMPRESA[0] : "");
   return `<label>Régimen tributario<select id="e-regimen" ${S.puedeEscribir ? "" : "disabled"}>${actual || nueva ? "" : `<option value="" selected>Sin definir (se supone Pro Pyme general)</option>`}${lista.map((x) => `<option value="${esc(x)}" ${x === sel ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
-      <small>Define cómo se calcula la renta anual (F22). Es el de la empresa en el SII y no se elige en Renta anual.</small></label>`;
+      <small>Define cómo se calcula la renta anual (F22). Es el de la empresa en el SII y no se elige en Operación Renta.</small></label>`;
 }
 function formularioEmpresa(e, nueva) {
   return `<div class="form">
@@ -7482,7 +7484,7 @@ function datosDj1948(anio) {
   const filas = [...por.values()].sort((a, b) => a.nombre.localeCompare(b.nombre)), contable = retirosContables(anio), totContable = sumaDe(contable, "monto"), totLista = sumaDe(filas, "nominal");
   const avisos = [];
   if (filas.some((f) => !f.rut)) avisos.push("Hay retiros sin RUT del beneficiario: la DJ 1948 lo exige.");
-  if (filas.some((f) => !f.credito && f.sugerido)) avisos.push("Hay retiros con crédito del SAC sin confirmar: el valor sugerido es proporcional; confírmalo en Renta anual → Registros.");
+  if (filas.some((f) => !f.credito && f.sugerido)) avisos.push("Hay retiros con crédito del SAC sin confirmar: el valor sugerido es proporcional; confírmalo en Operación Renta → Registros.");
   if (filas.some((f) => f.exceso)) avisos.push("Hay retiros que exceden los saldos de los registros: se declaran como retiros en exceso.");
   if (totContable !== totLista) avisos.push(`Los retiros de la lista de la renta ($${clp(totLista)}) no coinciden con los de la contabilidad ($${clp(totContable)}).`);
   return { r, c, g, filas, contable, totContable, totLista, dif: totContable - totLista, avisos, ddan: r.regimen === "a" };
@@ -7504,14 +7506,14 @@ function vistaDj1948(anio) {
   S.informe = () => informeDj1948(anio, d);
   S.csv = { archivo: `planilla_dj1948_${slug()}_${anio}.csv`, filas: [["Beneficiario", "RUT", "Retiros", "Monto histórico", "Reajustado", "A RAI", ...(d.ddan ? ["A DDAN"] : []), "A REX", "Exceso", "Crédito IDPC"], ...d.filas.map((x) => [x.nombre, x.rut, x.n, x.nominal, x.reaj, x.aRai, ...(d.ddan ? [x.aDdan] : []), x.aRex, x.exceso, x.credito])] };
   const tot = (k) => clp(sumaDe(d.filas, k));
-  return `<p class="ayuda">Retiros, remesas y distribuciones de utilidades a los socios, por beneficiario. Los montos salen de la lista de retiros de Renta anual → Registros, que se alimenta de la cuenta Retiros de la contabilidad (o de «Retiros de socios» del libro de caja). La imputación a RAI, DDAN y REX y el crédito del SAC son los del registro de rentas empresariales.</p>
+  return `<p class="ayuda">Retiros, remesas y distribuciones de utilidades a los socios, por beneficiario. Los montos salen de la lista de retiros de Operación Renta → Registros, que se alimenta de la cuenta Retiros de la contabilidad (o de «Retiros de socios» del libro de caja). La imputación a RAI, DDAN y REX y el crédito del SAC son los del registro de rentas empresariales.</p>
   <div class="caja"><p><strong>Contabilidad:</strong> $${clp(d.totContable)} en ${d.contable.length} movimiento(s) · <strong>Lista de la renta:</strong> $${clp(d.totLista)} · <strong>Diferencia:</strong> ${d.dif ? `<span class="neg">$${clp(d.dif)}</span>` : "0"}</p>
   ${d.avisos.map((a) => `<p class="ayuda">⚠ ${esc(a)}</p>`).join("")}</div>
   <div class="barra">${d.filas.length ? botonesExportar() : ""}</div>
   ${d.filas.length ? `<div class="tabla"><table><thead><tr><th>Beneficiario</th><th>RUT</th><th class="num">Retiros</th><th class="num">Monto histórico</th><th class="num">Reajustado</th><th class="num">A RAI</th>${d.ddan ? `<th class="num">A DDAN</th>` : ""}<th class="num">A REX</th><th class="num">En exceso</th><th class="num">Crédito IDPC</th></tr></thead>
     <tbody>${d.filas.map((x) => `<tr><td>${esc(x.nombre || "(sin beneficiario)")}</td><td class="cod">${esc(x.rut)}</td><td class="num">${x.n}</td><td class="num">${clp(x.nominal)}</td><td class="num">${clp(x.reaj)}</td><td class="num">${clp(x.aRai)}</td>${d.ddan ? `<td class="num">${clp(x.aDdan)}</td>` : ""}<td class="num">${clp(x.aRex)}</td><td class="num">${x.exceso ? `<span class="neg">${clp(x.exceso)}</span>` : "0"}</td><td class="num">${clp(x.credito)}</td></tr>`).join("")}</tbody>
     <tfoot><tr class="total"><td colspan="2">Total</td><td class="num">${tot("n")}</td><td class="num">${tot("nominal")}</td><td class="num">${tot("reaj")}</td><td class="num">${tot("aRai")}</td>${d.ddan ? `<td class="num">${tot("aDdan")}</td>` : ""}<td class="num">${tot("aRex")}</td><td class="num">${tot("exceso")}</td><td class="num">${tot("credito")}</td></tr></tfoot></table></div>`
-    : `<div class="caja vacio"><p>No hay retiros en ${anio}. Si los socios retiraron dinero, regístralos en la cuenta Retiros de la contabilidad y tráelos en Renta anual → Registros.</p></div>`}`;
+    : `<div class="caja vacio"><p>No hay retiros en ${anio}. Si los socios retiraron dinero, regístralos en la cuenta Retiros de la contabilidad y tráelos en Operación Renta → Registros.</p></div>`}`;
 }
 function alertasRenta(r, c) {
   const a = esSimplificada() ? ["Contabilidad simplificada: la renta líquida se calcula con los montos del Libro de caja que afectan la base imponible (ingresos percibidos menos egresos pagados). Revisa la columna «Afecta base» de cada movimiento."] : [], necesitaVipc = !baseCaja(r.regimen) && (c.cpt.inicial || r.perdida_anterior || c.reg.capitalIni || c.reg.rexIni || c.reg.raiIni || c.reg.sacIni || r.capital.movimientos.length || r.retiros.length);
@@ -7644,7 +7646,7 @@ const PESTANAS_RENTA = [["operacion", "Operación renta"], ["rli", "Renta líqui
 function encabezadoRenta(r, c, t) {
   const anios = aniosDesde(S.lista.map((a) => a.fecha), empresa().ejercicio, S.renta.map((x) => x.id));
   if (!anios.includes(String(r.anio))) anios.unshift(String(r.anio));
-  return `${cabecera("Renta anual (F22)", `Año comercial ${r.anio} · Año tributario ${r.anio + 1}`)}
+  return `${cabecera("Operación Renta", `Formulario 22 · Año comercial ${r.anio} · Año tributario ${r.anio + 1}`)}
   ${pestanasDe("renta", PESTANAS_RENTA)}
   <div class="barra"><label>Año comercial<select id="rn-anio">${opcionesAnio(anios, r.anio)}</select></label>${botonesExportar()}</div>
   <div id="rn-tarjetas">${htmlTarjetasRenta(r, c)}</div>
@@ -7674,7 +7676,7 @@ const f22Declarado = (anio) => S.f22.find((x) => x.id === String(anio)) || null;
 function encabezadoF22(r) {
   const anios = aniosDesde(S.lista.map((a) => a.fecha), empresa().ejercicio, S.renta.map((x) => x.id).concat(S.f22.map((x) => x.id)));
   if (!anios.includes(String(r.anio))) anios.unshift(String(r.anio));
-  return `${cabecera("Renta anual (F22)", `Año comercial ${r.anio} · Año tributario ${r.anio + 1}`)}
+  return `${cabecera("Operación Renta", `Formulario 22 · Año comercial ${r.anio} · Año tributario ${r.anio + 1}`)}
   ${pestanasDe("renta", PESTANAS_RENTA)}
   <div class="barra"><label>Año comercial<select id="rn-anio">${opcionesAnio(anios, r.anio)}</select></label>${botonesExportar()}</div>`;
 }
@@ -7925,7 +7927,7 @@ function calcularBorradorF22(r, c, man) {
     1400: "Ventas del año menos lo aún por cobrar (variación de clientes, sin IVA); en simplificada, ventas percibidas del libro de caja", 1588: "Otros ingresos del año, por ejemplo el reajuste del PPM; sin la corrección monetaria del remanente de IVA",
     1409: "Compras, insumos y servicios del año menos lo aún por pagar (variación de proveedores, sin IVA)", 1411: "Sueldos, sueldo empresarial, aporte patronal y finiquitos", 1412: "Honorarios del año",
     1413: "Fichas de activo fijo adquiridas en el año (depreciación instantánea); en simplificada, compras de activo fijo del libro de caja", 1424: "Gastos financieros, comisiones, depreciación tributaria de bienes no instantáneos y deducciones manuales sin otro código", 1422: "Multas e intereses fiscales y previsionales",
-    1426: "Pérdida de años anteriores a valor histórico, hasta la base positiva (Renta anual → Renta líquida)", 1431: "Multas agregadas de vuelta más los agregados manuales de la pestaña Renta líquida", 1432: "Lo ingresas tú (art. 14 letra E), hasta la base positiva",
+    1426: "Pérdida de años anteriores a valor histórico, hasta la base positiva (Operación Renta → Renta líquida)", 1431: "Multas agregadas de vuelta más los agregados manuales de la pestaña Renta líquida", 1432: "Lo ingresas tú (art. 14 letra E), hasta la base positiva",
     1904: "PPM de los F29 más el reajuste del PPM", 39: "Lo ingresas tú: reajuste de enero a abril", 1445: "Capital propio tributario del cierre anterior", 1703: "CPTS final: inicial + aportes − retiros + resultado de caja (pestaña Capital propio tributario)", 1704: "Retiros del año (históricos) de la pestaña Registros",
     1494: "Capital aportado de la pestaña Registros", 1500: "RAI según la pestaña Registros", 1545: "Capital propio tributario simplificado: inicial + aportes − retiros + ingresos percibidos menos egresos pagados", 122: "Activos del balance", 123: "Pasivos del balance",
     1451: "Saldo inicial reajustado de la pestaña Registros", 1459: "Reverso del saldo inicial", 1463: "RAI antes de retiros", 1475: "Retiros imputados según Registros", 1484: "RAI al cierre", 1496: "SAC inicial reajustado", 1513: "IDPC del año", 1540: "Créditos asignados a retiros", 1564: "SAC al cierre" };
