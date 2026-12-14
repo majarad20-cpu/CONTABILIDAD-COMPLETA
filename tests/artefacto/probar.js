@@ -2230,7 +2230,7 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     recordar("posmenu", "superior"); aplicarApariencia(); ir("inicio");
     return r;
   });
-  igual("los grupos del lateral pasan a menús de la barra superior", mn.grupos, ["Registro", "Tributario", "Gestión", "Libros", "Informes", "Comercial", "Administración"]);
+  igual("los grupos del lateral pasan a menús de la barra superior", mn.grupos, ["Registro", "Tributario", "Operación Renta", "Gestión", "Libros", "Informes", "Comercial", "Administración"]);
   ok("los menús parten cerrados, se abren con un clic y se cierran con Esc o al hacer clic afuera", mn.cerradoAlInicio && mn.abierto && mn.cierraConEsc && mn.cierraAfuera, JSON.stringify(mn));
   ok("la barra queda fija al desplazarse por la página", mn.estiloMenu === "sticky" && mn.fijo, JSON.stringify(mn));
   ok("al elegir una pantalla el menú se cierra y el contenido usa todo el ancho", mn.tras && mn.anchoApp === "block", JSON.stringify(mn));
