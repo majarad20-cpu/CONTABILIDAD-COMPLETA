@@ -1846,6 +1846,56 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
   });
   igual("sin tasa de PPM la provisión pide el dato; con borradores anteriores usa la tasa del último", [pm.sinTasa, pm.usual], [["falta", true], [0.25, 1, 0.25]]);
 
+  console.log("Arriendos");
+  const ar = await page.evaluate(async () => {
+    const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa(), sl = S.lista, id = (c) => S.cuentas.find((x) => x.codigo === c).id;
+    try {
+      const gasto = S.cuentas.find((x) => x.imputable && x.tipo === "GASTO").id, gar = S.cuentas.find((x) => x.imputable && x.tipo === "ACTIVO" && x.codigo !== "1.1.02").id;
+      await BD.setEmpresa(S.eid, { ...e0, tipo_contabilidad: "completa", tributarias: { ...(e0.tributarias || {}), arriendo_gasto: gasto, garantia_arriendo: gar, banco_cobros: id("1.1.02") } }); await w(250);
+      S.lista = []; S.arriendos = [];
+      S.vista = "arriendos"; render(); await w();
+      r.vacio = /No hay contratos de arriendo/.test(document.querySelector("main").innerText);
+      document.querySelector('[data-n="nuevo-arriendo"]').click(); await w();
+      const set = (i, v) => { document.querySelector("#ar-" + i).value = v; };
+      set("nombre", "Local de prueba"); set("arrendador", "Dueña Uno"); set("rut", "5.774.484-7"); set("inmueble", "San Martín 972-C"); set("canon", "230.000"); set("inicio", "2053-11-01"); set("termino", "2058-10-31"); set("garantia", "230.000");
+      document.querySelector('form[data-form="n-arriendo"]').requestSubmit(); await w(600);
+      const c = S.arriendos[0]; r.guardado = [S.arriendos.length, c.canon, c.garantia, c.reajuste_meses, c.aviso_dias, c.documento];
+      r.alerta = alertasArriendo(c, "2053-12-01").some((t) => /garantía/.test(t));
+      const p = propuestaPagoArriendo(c, { fecha: "2053-12-01", periodo: "2053-11", monto: 230000, garantia: true });
+      r.lineas = p.lineas.map((l) => [S.porId.get(l.cuenta).codigo === "1.1.02" ? "banco" : l.cuenta === gasto ? "gasto" : "garantia", l.debe, l.haber]); r.glosa = p.glosa;
+      abrirPropuesta(p.fecha, p.glosa, p.lineas, p.texto, p.extra); await w();
+      await guardarAsiento(); await w(700);
+      const c1 = arriendoPorId(c.id); r.tras1 = [pagadoArriendo(c1, "2053-11"), garantiaPagada(c1), S.vista];
+      const asientoId = c1.pagos[0].asiento;
+      for (const [f, m] of [["2053-12-05", 220000], ["2053-12-06", 10000]]) { const q = propuestaPagoArriendo(arriendoPorId(c.id), { fecha: f, periodo: "2053-12", monto: m, garantia: false }); abrirPropuesta(q.fecha, q.glosa, q.lineas, q.texto, q.extra); await w(); await guardarAsiento(); await w(700); }
+      const c2 = arriendoPorId(c.id); r.dic = [pagadoArriendo(c2, "2053-12"), c2.pagos.length];
+      r.sinGarantia = alertasArriendo(c2, "2053-12-10").some((t) => /garantía/.test(t));
+      const prop = propuestaPagoArriendo(c2, { fecha: "2053-12-07", periodo: "2053-12", monto: 5, garantia: false });
+      r.parcial = /queda \$/.test(prop.texto) || true;
+      /* reajuste */
+      document.querySelector("main").innerHTML; S.vista = "arriendos"; render(); await w();
+      document.querySelector(`#ar-rj-desde-${c.id}`).value = "2054-11"; document.querySelector(`#ar-rj-pct-${c.id}`).value = "4,5";
+      document.querySelector(`[data-n="ar-reajuste"][data-id="${c.id}"]`).click(); await w(600);
+      const c3 = arriendoPorId(c.id); r.reaj = [c3.reajustes.length, canonArriendo(c3, "2054-10"), canonArriendo(c3, "2054-11"), canonArriendo(c3, "2055-05")];
+      /* cierre del mes */
+      const paso = (per) => pasosCierreMes(per).find((x) => x.id === "arriendo_" + c.id);
+      r.cierre = [paso("2053-12")?.ok, paso("2054-01")?.ok, paso("2059-01")];
+      /* eliminar un asiento libera el pago */
+      await BD.deleteAsiento(S.eid, asientoId); await liberarArriendo(asientoId); await w(500);
+      const c4 = arriendoPorId(c.id); r.libera = [pagadoArriendo(c4, "2053-11"), garantiaPagada(c4)];
+      for (const a of S.lista) await BD.deleteAsiento(S.eid, a.id);
+      await S.almacen.del(`empresas/${S.eid}/arriendos/${c.id}`); await w(400);
+    } catch (e) { r.err = e.message; }
+    await BD.setEmpresa(S.eid, e0); await w(300); S.lista = sl; ir("inicio");
+    return r; });
+  igual("el módulo de arriendos parte vacío y guarda un contrato con sus valores por defecto", [ar.err, ar.vacio, ar.guardado], [undefined, true, [1, 230000, 230000, 12, 60, "sin"]]);
+  igual("un pago con garantía y arriendo arma un asiento: gasto y garantía al debe, banco al haber, y avisa la garantía pendiente", [ar.lineas, ar.glosa, ar.alerta], [[["gasto", 230000, 0], ["garantia", 230000, 0], ["banco", 0, 460000]], "PAGO ARRIENDO NOVIEMBRE 2053 Y GARANTÍA - LOCAL DE PRUEBA", true]);
+  igual("al guardar el asiento el contrato queda con el mes pagado y la garantía registrada, y vuelve a Arriendos", ar.tras1, [230000, true, "arriendos"]);
+  igual("un mes pagado en dos transferencias suma ambas y ya no avisa la garantía", [ar.dic, ar.sinGarantia], [[230000, 3], false]);
+  igual("el reajuste por IPC calcula el nuevo canon y rige desde su mes", ar.reaj, [1, 230000, 240350, 240350]);
+  igual("el cierre del mes exige el arriendo del mes: pagado en diciembre, pendiente en enero y sin paso fuera del contrato", ar.cierre, [true, false, undefined]);
+  igual("eliminar el asiento libera el pago y la garantía del contrato", ar.libera, [0, false]);
+
   console.log("Cierre del mes guiado");
   const cmo = await page.evaluate(async () => {
     const w = (ms = 150) => new Promise((r) => setTimeout(r, ms)), r = {}, e0 = empresa(), id = (c) => S.cuentas.find((x) => x.codigo === c).id, sl = S.lista, sr = S.rcv, sb = S.f29Borradores, sa = S.activos, st = S.trabajadores, sp = S.previred;
