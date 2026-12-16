@@ -2161,12 +2161,18 @@ const igual = (nombre, real, esperado) => ok(nombre, JSON.stringify(real) === JS
     const bandas = [...document.querySelectorAll("tr.mes-sep")].map((x) => x.textContent.replace(/\s+/g, " ").trim());
     const orden = [...document.querySelectorAll("tr.mes-sep, tr.cab-asiento")].map((x) => (x.classList.contains("mes-sep") ? "M" : "A")).join("");
     r.bandas = bandas; r.orden = orden;
+    /* Con filas alternadas (cebra) la franja conserva el color de acento en filas pares e impares. */
+    document.documentElement.dataset.cebra = "si";
+    const acento = getComputedStyle(document.querySelector("tr.mes-sep td")).backgroundColor;
+    r.cebra = [...document.querySelectorAll("tr.mes-sep td")].every((t) => getComputedStyle(t).backgroundColor === acento) && [...document.querySelectorAll("tr.mes-sep")].some((x) => [...x.parentNode.children].indexOf(x) % 2 === 1);
+    delete document.documentElement.dataset.cebra;
     p.desde = ant[0]; p.hasta = ant[1];
     await BD.setEmpresa(S.eid, e0); await w(250); S.lista = sl; ir("inicio");
     return r;
   });
   igual("el Libro Diario abre cada mes con una franja que lo nombra, con la cantidad de asientos y el total del mes", ld.bandas, ["ENERO 2054 · 2 asientos · Debe $3.000 · mes cerrado", "FEBRERO 2054 · 1 asiento · Debe $500", "MARZO 2054 · 2 asientos · Debe $1.000"]);
   igual("la franja va antes del primer asiento de cada mes y no se repite dentro del mes", ld.orden, "MAAMAMAA");
+  ok("con filas alternadas la franja del mes no pierde su fondo de acento", ld.cebra);
 
   console.log("F29: declaración y pago por separado");
   const fp = await page.evaluate(async () => {
